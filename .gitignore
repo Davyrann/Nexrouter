@@ -1,0 +1,28 @@
+# Binaries
+/nexroute
+/nexroute.exe
+*.exe
+bin/
+
+# Local environment & data
+.env
+.env.local
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.db
+/data/
+
+# Frontend build & dependencies
+web/node_modules/
+web/dist/
+internal/web/dist/*
+!internal/web/dist/.gitkeep
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.log
