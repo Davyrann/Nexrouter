@@ -1,0 +1,2340 @@
+[
+  {
+    "id": "alicode-intl",
+    "alias": "alicode-intl",
+    "name": "Alibaba Coding",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "https://coding-intl.dashscope.aliyuncs.com/v1/chat/completions",
+    "noAuth": false,
+    "models": [
+      "qwen3.5-plus",
+      "kimi-k2.5",
+      "glm-5",
+      "MiniMax-M2.5",
+      "qwen3-coder-next",
+      "qwen3-coder-plus"
+    ]
+  },
+  {
+    "id": "aws-quick",
+    "alias": "aq",
+    "name": "Amazon Quick",
+    "category": "oauth",
+    "authType": "oauth",
+    "wireFormat": "openai",
+    "baseUrl": "",
+    "noAuth": false,
+    "models": [
+      "fast",
+      "balanced",
+      "smart",
+      "advanced"
+    ]
+  },
+  {
+    "id": "claude",
+    "alias": "cc",
+    "name": "Claude Code",
+    "category": "oauth",
+    "authType": "oauth",
+    "wireFormat": "claude",
+    "baseUrl": "https://api.anthropic.com/v1/messages",
+    "noAuth": false,
+    "models": [
+      "claude-opus-5-5",
+      "claude-opus-5",
+      "claude-fable-5-2",
+      "claude-fable-5-1",
+      "claude-fable-5",
+      "claude-sonnet-5-5"
+    ]
+  },
+  {
+    "id": "kiro",
+    "alias": "kr",
+    "name": "Kiro AI",
+    "category": "free",
+    "authType": "apikey",
+    "wireFormat": "kiro",
+    "baseUrl": "https://runtime.us-east-1.kiro.dev/generateAssistantResponse",
+    "noAuth": false,
+    "models": [
+      "claude-opus-5.5",
+      "claude-opus-5.5-thinking",
+      "claude-opus-5.5-agentic",
+      "claude-opus-5.5-thinking-agentic",
+      "claude-opus-5",
+      "claude-opus-5-thinking"
+    ]
+  },
+  {
+    "id": "openrouter",
+    "alias": "openrouter",
+    "name": "OpenRouter",
+    "category": "freeTier",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "https://openrouter.ai/api/v1/chat/completions",
+    "noAuth": false,
+    "models": [
+      "openai/text-embedding-3-large",
+      "openai/text-embedding-3-small",
+      "openai/text-embedding-ada-002",
+      "qwen/qwen3-embedding-8b",
+      "perplexity/pplx-embed-v1-4b",
+      "perplexity/pplx-embed-v1-0.6b"
+    ]
+  },
+  {
+    "id": "alims-intl",
+    "alias": "alims-intl",
+    "name": "Alibaba Studio",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions",
+    "noAuth": false,
+    "models": [
+      "qwen3.5-plus",
+      "kimi-k2.5",
+      "glm-5",
+      "MiniMax-M2.5",
+      "qwen3-coder-next",
+      "qwen3-coder-plus"
+    ]
+  },
+  {
+    "id": "alitp-intl",
+    "alias": "alitp-intl",
+    "name": "Alibaba Token Plan",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1/chat/completions",
+    "noAuth": false,
+    "models": [
+      "qwen3.8-max-preview",
+      "qwen3.7-max",
+      "qwen3.7-plus",
+      "qwen3.6-flash",
+      "glm-5.2",
+      "deepseek-v4-pro"
+    ]
+  },
+  {
+    "id": "alicode",
+    "alias": "alicode",
+    "name": "Alibaba",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "https://coding.dashscope.aliyuncs.com/v1/chat/completions",
+    "noAuth": false,
+    "models": [
+      "qwen3.5-plus",
+      "kimi-k2.5",
+      "glm-5",
+      "MiniMax-M2.5",
+      "qwen3-max-2026-01-23",
+      "qwen3-coder-next"
+    ]
+  },
+  {
+    "id": "antigravity",
+    "alias": "ag",
+    "name": "Antigravity",
+    "category": "oauth",
+    "authType": "oauth",
+    "wireFormat": "antigravity",
+    "baseUrl": "https://api.example.com",
+    "noAuth": false,
+    "models": [
+      "gemini-4-carbon-high",
+      "gemini-4-carbon-medium",
+      "gemini-4-carbon-low",
+      "gemini-4-carbon",
+      "gemini-4-argon-high",
+      "gemini-4-argon-medium"
+    ]
+  },
+  {
+    "id": "deepgram",
+    "alias": "dg",
+    "name": "Deepgram",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "https://api.deepgram.com/v1/listen",
+    "noAuth": false,
+    "models": [
+      "nova-3",
+      "nova-2",
+      "whisper-large",
+      "nova"
+    ]
+  },
+  {
+    "id": "gemini-cli",
+    "alias": "gc",
+    "name": "Gemini CLI",
+    "category": "free",
+    "authType": "apikey",
+    "wireFormat": "gemini-cli",
+    "baseUrl": "https://cloudcode-pa.googleapis.com/v1internal",
+    "noAuth": false,
+    "models": [
+      "gemini-3.1-pro-preview",
+      "gemini-3-pro-preview",
+      "gemini-3-flash-preview",
+      "gemini-3.1-flash-lite-preview",
+      "gemini-2.5-pro",
+      "gemini-2.5-flash"
+    ]
+  },
+  {
+    "id": "nvidia",
+    "alias": "nvidia",
+    "name": "NVIDIA NIM",
+    "category": "freeTier",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "https://integrate.api.nvidia.com/v1/chat/completions",
+    "noAuth": false,
+    "models": [
+      "minimaxai/minimax-m2.7",
+      "minimaxai/minimax-m3",
+      "minimaxai/minimax-m3.1-flash",
+      "z-ai/glm-5.2",
+      "deepseek-ai/deepseek-v4-pro",
+      "deepseek-ai/deepseek-v4-flash"
+    ]
+  },
+  {
+    "id": "anthropic",
+    "alias": "anthropic",
+    "name": "Anthropic",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "claude",
+    "baseUrl": "https://api.anthropic.com/v1/messages",
+    "noAuth": false,
+    "models": [
+      "claude-sonnet-4-20250514",
+      "claude-opus-4-20250514",
+      "claude-3-5-sonnet-20241022"
+    ]
+  },
+  {
+    "id": "assemblyai",
+    "alias": "aai",
+    "name": "AssemblyAI",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "https://api.assemblyai.com/v1/audio/transcriptions",
+    "noAuth": false,
+    "models": [
+      "universal-3-pro",
+      "universal-2",
+      "best",
+      "nano"
+    ]
+  },
+  {
+    "id": "ollama",
+    "alias": "ollama",
+    "name": "Ollama Cloud",
+    "category": "freeTier",
+    "authType": "apikey",
+    "wireFormat": "ollama",
+    "baseUrl": "https://ollama.com/api/chat",
+    "noAuth": false,
+    "models": [
+      "gpt-oss:120b",
+      "kimi-k2.5",
+      "glm-5",
+      "minimax-m2.5",
+      "glm-4.7-flash",
+      "qwen3.5"
+    ]
+  },
+  {
+    "id": "openai",
+    "alias": "openai",
+    "name": "OpenAI",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "https://api.openai.com/v1/chat/completions",
+    "noAuth": false,
+    "models": [
+      "gpt-5.5",
+      "gpt-5.4",
+      "gpt-5.4-mini",
+      "gpt-5.4-nano",
+      "gpt-5.2",
+      "gpt-5.1"
+    ]
+  },
+  {
+    "id": "codex",
+    "alias": "cx",
+    "name": "OpenAI Codex",
+    "category": "oauth",
+    "authType": "oauth",
+    "wireFormat": "openai-responses",
+    "baseUrl": "https://chatgpt.com/backend-api/codex/responses",
+    "noAuth": false,
+    "models": [
+      "gpt-6.2-sol",
+      "gpt-6.2-sol[1m]",
+      "gpt-6.2-astra",
+      "gpt-6.2-astra[1m]",
+      "gpt-6.1-sol",
+      "gpt-6.1-sol[1m]"
+    ]
+  },
+  {
+    "id": "qoder",
+    "alias": "qd",
+    "name": "Qoder",
+    "category": "oauth",
+    "authType": "oauth",
+    "wireFormat": "openai",
+    "baseUrl": "https://api3.qoder.sh/algo/api/v2/service/pro/sse/agent_chat_generation",
+    "noAuth": false,
+    "models": [
+      "ultimate",
+      "auto",
+      "performance",
+      "efficient",
+      "lite",
+      "qmodel_38max"
+    ]
+  },
+  {
+    "id": "qoder-cn",
+    "alias": "qdcn",
+    "name": "Qoder CN",
+    "category": "oauth",
+    "authType": "oauth",
+    "wireFormat": "openai",
+    "baseUrl": "https://gateway.qoder.com.cn/algo/api/v2/service/pro/sse/agent_chat_generation",
+    "noAuth": false,
+    "models": [
+      "ultimate",
+      "auto",
+      "performance",
+      "efficient",
+      "lite",
+      "qmodel_38max"
+    ]
+  },
+  {
+    "id": "azure",
+    "alias": "azure",
+    "name": "Azure OpenAI",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "",
+    "noAuth": false,
+    "models": []
+  },
+  {
+    "id": "github",
+    "alias": "gh",
+    "name": "GitHub Copilot",
+    "category": "oauth",
+    "authType": "oauth",
+    "wireFormat": "openai",
+    "baseUrl": "https://api.githubcopilot.com/chat/completions",
+    "noAuth": false,
+    "models": [
+      "gpt-5-mini",
+      "gpt-5.3-codex",
+      "gpt-5.4",
+      "gpt-5.4-mini",
+      "gpt-5.5",
+      "gpt-5.6-luna"
+    ]
+  },
+  {
+    "id": "opencode",
+    "alias": "oc",
+    "name": "OpenCode Free",
+    "category": "free",
+    "authType": "none",
+    "wireFormat": "openai",
+    "baseUrl": "https://opencode.ai",
+    "noAuth": true,
+    "models": [
+      "muse-spark-1.2-contributor-free",
+      "muse-spark-1.3-contributor-free",
+      "union-alpha",
+      "jev-1.13-free"
+    ]
+  },
+  {
+    "id": "vertex",
+    "alias": "vx",
+    "name": "Vertex AI",
+    "category": "freeTier",
+    "authType": "apikey",
+    "wireFormat": "vertex",
+    "baseUrl": "https://aiplatform.googleapis.com",
+    "noAuth": false,
+    "models": [
+      "gemini-4-argon",
+      "gemini-3.1-pro-preview",
+      "gemini-3.1-flash-lite-preview",
+      "gemini-3-flash-preview",
+      "gemini-2.5-flash",
+      "veo-3.1-generate-preview"
+    ]
+  },
+  {
+    "id": "voyage-ai",
+    "alias": "voyage",
+    "name": "Voyage AI",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "https://api.voyageai.com/v1/embeddings",
+    "noAuth": false,
+    "models": [
+      "voyage-3-large",
+      "voyage-3.5",
+      "voyage-3.5-lite",
+      "voyage-code-3",
+      "voyage-finance-2",
+      "voyage-law-2"
+    ]
+  },
+  {
+    "id": "v1m",
+    "alias": "v1m",
+    "name": "v1m (System One)",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "",
+    "noAuth": false,
+    "models": [
+      "rev-latest",
+      "v1m-decision-engine"
+    ]
+  },
+  {
+    "id": "black-forest-labs",
+    "alias": "bfl",
+    "name": "Black Forest Labs",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "https://api.bfl.ai/v1",
+    "noAuth": false,
+    "models": [
+      "flux-pro-1.1",
+      "flux-pro-1.1-ultra",
+      "flux-pro",
+      "flux-dev",
+      "flux-kontext-pro",
+      "flux-kontext-max"
+    ]
+  },
+  {
+    "id": "blackbox",
+    "alias": "bb",
+    "name": "Blackbox AI",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "https://api.blackbox.ai/v1/chat/completions",
+    "noAuth": false,
+    "models": [
+      "claude-fable-5",
+      "claude-opus-4.8",
+      "claude-sonnet-4.6",
+      "gpt-5.5",
+      "gpt-5.4-pro",
+      "gpt-5.4"
+    ]
+  },
+  {
+    "id": "cursor",
+    "alias": "cu",
+    "name": "Cursor IDE",
+    "category": "oauth",
+    "authType": "oauth",
+    "wireFormat": "cursor",
+    "baseUrl": "https://api2.cursor.sh",
+    "noAuth": false,
+    "models": [
+      "default",
+      "claude-4.5-opus-high-thinking",
+      "claude-4.5-opus-high",
+      "claude-4.5-sonnet-thinking",
+      "claude-4.5-sonnet",
+      "claude-4.5-haiku"
+    ]
+  },
+  {
+    "id": "fireworks",
+    "alias": "fireworks",
+    "name": "Fireworks AI",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "https://api.fireworks.ai/inference/v1/chat/completions",
+    "noAuth": false,
+    "models": [
+      "accounts/fireworks/models/deepseek-v3p1",
+      "accounts/fireworks/models/llama-v3p3-70b-instruct",
+      "accounts/fireworks/models/qwen3-235b-a22b",
+      "nomic-ai/nomic-embed-text-v1.5"
+    ]
+  },
+  {
+    "id": "gemini",
+    "alias": "gemini",
+    "name": "Gemini",
+    "category": "freeTier",
+    "authType": "apikey",
+    "wireFormat": "gemini",
+    "baseUrl": "https://generativelanguage.googleapis.com/v1beta/models",
+    "noAuth": false,
+    "models": [
+      "gemini-4-argon",
+      "gemini-3.8-flash",
+      "gemini-3.7-flash",
+      "gemini-3.6-flash",
+      "gemini-3.5-flash-lite",
+      "gemini-3.1-pro-preview"
+    ]
+  },
+  {
+    "id": "ollama-local",
+    "alias": "ollama-local",
+    "name": "Ollama Local",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "ollama",
+    "baseUrl": "http://localhost:11434/api/chat",
+    "noAuth": false,
+    "models": []
+  },
+  {
+    "id": "selfhosted-embedding",
+    "alias": "selfhosted-embedding",
+    "name": "Self-hosted Embedding",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "http://localhost:8080/v1/embeddings",
+    "noAuth": false,
+    "models": [
+      "embedding"
+    ]
+  },
+  {
+    "id": "selfhosted-stt",
+    "alias": "selfhosted-stt",
+    "name": "Self-hosted STT",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "",
+    "noAuth": false,
+    "models": [
+      "whisper-1"
+    ]
+  },
+  {
+    "id": "selfhosted-tts",
+    "alias": "selfhosted-tts",
+    "name": "Self-hosted TTS",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "http://localhost:8880",
+    "noAuth": false,
+    "models": [
+      "kokoro"
+    ]
+  },
+  {
+    "id": "cerebras",
+    "alias": "cerebras",
+    "name": "Cerebras",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "https://api.cerebras.ai/v1/chat/completions",
+    "noAuth": false,
+    "models": [
+      "gpt-oss-120b",
+      "zai-glm-4.7",
+      "llama-3.3-70b",
+      "llama-4-scout-17b-16e-instruct",
+      "qwen-3-235b-a22b-instruct-2507",
+      "qwen-3-32b"
+    ]
+  },
+  {
+    "id": "cloudflare-ai",
+    "alias": "cf",
+    "name": "Cloudflare",
+    "category": "freeTier",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "https://api.cloudflare.com/client/v4/accounts/{accountId}/ai/v1/chat/completions",
+    "noAuth": false,
+    "models": [
+      "@cf/meta/llama-3.2-1b-instruct",
+      "@cf/meta/llama-3.2-3b-instruct",
+      "@cf/meta/llama-3.1-8b-instruct-fp8-fast",
+      "@cf/meta/llama-3.1-8b-instruct-awq",
+      "@cf/mistralai/mistral-small-3.1-24b-instruct",
+      "@cf/meta/llama-3.1-70b-instruct-fp8-fast"
+    ]
+  },
+  {
+    "id": "groq",
+    "alias": "groq",
+    "name": "Groq",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "https://api.groq.com/openai/v1/chat/completions",
+    "noAuth": false,
+    "models": [
+      "llama-3.3-70b-versatile",
+      "meta-llama/llama-4-maverick-17b-128e-instruct",
+      "qwen/qwen3-32b",
+      "openai/gpt-oss-120b",
+      "whisper-large-v3",
+      "whisper-large-v3-turbo"
+    ]
+  },
+  {
+    "id": "poolside",
+    "alias": "ps",
+    "name": "Poolside",
+    "category": "freeTier",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "https://inference.poolside.ai/v1/chat/completions",
+    "noAuth": false,
+    "models": [
+      "poolside/laguna-s-2.1",
+      "poolside/laguna-xs-2.1"
+    ]
+  },
+  {
+    "id": "river",
+    "alias": "river",
+    "name": "River",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "https://api.river.ai/v1/chat/completions",
+    "noAuth": false,
+    "models": [
+      "deepseek-ai/DeepSeek-V4.1-Flash",
+      "zai-org/GLM-5.3-Flash",
+      "deepseek-ai/DeepSeek-V4-Flash-0731",
+      "nvidia/GLM-5.2-NVFP4",
+      "nvidia/GLM-5.2-NVFP4-262K",
+      "nvidia/Kimi-K2.6-NVFP4"
+    ]
+  },
+  {
+    "id": "stability-ai",
+    "alias": "stability",
+    "name": "Stability AI",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "https://api.stability.ai/v2beta/stable-image/generate",
+    "noAuth": false,
+    "models": [
+      "stable-image-ultra",
+      "stable-image-core",
+      "sd3.5-large",
+      "sd3.5-large-turbo",
+      "sd3.5-medium"
+    ]
+  },
+  {
+    "id": "together",
+    "alias": "together",
+    "name": "Together AI",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "https://api.together.xyz/v1/chat/completions",
+    "noAuth": false,
+    "models": [
+      "meta-llama/Llama-3.3-70B-Instruct-Turbo",
+      "deepseek-ai/DeepSeek-R1",
+      "Qwen/Qwen3-235B-A22B",
+      "meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8",
+      "BAAI/bge-large-en-v1.5",
+      "togethercomputer/m2-bert-80M-8k-retrieval"
+    ]
+  },
+  {
+    "id": "featherless",
+    "alias": "fl",
+    "name": "Featherless",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "https://api.featherless.ai/v1/chat/completions",
+    "noAuth": false,
+    "models": [
+      "deepseek-ai/DeepSeek-V4-Pro",
+      "deepseek-ai/DeepSeek-V4-Flash",
+      "zai-org/GLM-5.2",
+      "zai-org/GLM-5.1",
+      "moonshotai/Kimi-K2.7-Code",
+      "moonshotai/Kimi-K2.6"
+    ]
+  },
+  {
+    "id": "nous",
+    "alias": "nous",
+    "name": "Nous Research",
+    "category": "freeTier",
+    "authType": "oauth",
+    "wireFormat": "openai",
+    "baseUrl": "https://api.example.com",
+    "noAuth": false,
+    "models": [
+      "meituan/longcat-2.0:free",
+      "meituan/longcat-2.5-preview:free",
+      "stepfun/step-5-preview:free",
+      "upstage/solar-mini4:free",
+      "stepfun/step-3.7-flash:free",
+      "poolside/laguna-s-2.1:free"
+    ]
+  },
+  {
+    "id": "byteplus",
+    "alias": "bpm",
+    "name": "BytePlus ModelArk",
+    "category": "freeTier",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "https://ark.ap-southeast.bytepluses.com/api/coding/v3/chat/completions",
+    "noAuth": false,
+    "models": [
+      "seed-2-0-pro-260328",
+      "seed-2-0-code-preview-260328",
+      "seed-2-0-mini-260215",
+      "seed-2-0-lite-260228",
+      "kimi-k2-thinking-251104",
+      "glm-4-7-251222"
+    ]
+  },
+  {
+    "id": "chutes",
+    "alias": "ch",
+    "name": "Chutes AI",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "https://llm.chutes.ai/v1/chat/completions",
+    "noAuth": false,
+    "models": []
+  },
+  {
+    "id": "huggingface",
+    "alias": "hf",
+    "name": "HuggingFace",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "https://router.huggingface.co",
+    "noAuth": false,
+    "models": [
+      "black-forest-labs/FLUX.1-schnell",
+      "black-forest-labs/FLUX.1-dev",
+      "black-forest-labs/FLUX.1-Krea-dev",
+      "black-forest-labs/FLUX.1-Kontext-dev",
+      "black-forest-labs/FLUX.2-dev",
+      "black-forest-labs/FLUX.2-klein-9B"
+    ]
+  },
+  {
+    "id": "kilocode",
+    "alias": "kc",
+    "name": "Kilo Code",
+    "category": "oauth",
+    "authType": "oauth",
+    "wireFormat": "openai",
+    "baseUrl": "https://api.kilo.ai/api/openrouter/chat/completions",
+    "noAuth": false,
+    "models": [
+      "anthropic/claude-sonnet-4-20250514",
+      "anthropic/claude-opus-4-20250514",
+      "google/gemini-2.5-pro",
+      "google/gemini-2.5-flash",
+      "openai/gpt-4.1",
+      "openai/o3"
+    ]
+  },
+  {
+    "id": "nebius",
+    "alias": "nebius",
+    "name": "Nebius AI",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "https://api.studio.nebius.ai/v1/chat/completions",
+    "noAuth": false,
+    "models": [
+      "meta-llama/Llama-3.3-70B-Instruct",
+      "Qwen/Qwen3-Embedding-8B"
+    ]
+  },
+  {
+    "id": "recraft",
+    "alias": "recraft",
+    "name": "Recraft",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "https://external.api.recraft.ai/v1/images/generations",
+    "noAuth": false,
+    "models": [
+      "recraftv3",
+      "recraftv2"
+    ]
+  },
+  {
+    "id": "cline",
+    "alias": "cl",
+    "name": "Cline",
+    "category": "oauth",
+    "authType": "oauth",
+    "wireFormat": "openai",
+    "baseUrl": "https://api.cline.bot/api/v1/chat/completions",
+    "noAuth": false,
+    "models": [
+      "anthropic/claude-opus-4.7",
+      "anthropic/claude-sonnet-4.6",
+      "anthropic/claude-opus-4.6",
+      "openai/gpt-5.3-codex",
+      "openai/gpt-5.4",
+      "google/gemini-3.1-pro-preview"
+    ]
+  },
+  {
+    "id": "minimax-code",
+    "alias": "mm",
+    "name": "MiniMax Code",
+    "category": "oauth",
+    "authType": "oauth",
+    "wireFormat": "claude",
+    "baseUrl": "https://agent.minimax.cn/mavis/api/v1/llm/v1/messages",
+    "noAuth": false,
+    "models": [
+      "MiniMax-M3.1-Flash-Preview",
+      "MiniMax-M3",
+      "MiniMax-M2.7",
+      "MiniMax-M2.7-highspeed"
+    ]
+  },
+  {
+    "id": "minimax-code-global",
+    "alias": "mmg",
+    "name": "MiniMax Code (Global)",
+    "category": "oauth",
+    "authType": "oauth",
+    "wireFormat": "claude",
+    "baseUrl": "https://agent.minimax.io/mavis/api/v1/llm/v1/messages",
+    "noAuth": false,
+    "models": [
+      "MiniMax-M3.1-Flash-Preview",
+      "MiniMax-M3",
+      "MiniMax-M2.7",
+      "MiniMax-M2.7-highspeed"
+    ]
+  },
+  {
+    "id": "mistral",
+    "alias": "mistral",
+    "name": "Mistral",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "https://api.mistral.ai/v1/chat/completions",
+    "noAuth": false,
+    "models": [
+      "mistral-large-latest",
+      "codestral-latest",
+      "mistral-medium-latest",
+      "mistral-embed"
+    ]
+  },
+  {
+    "id": "nanobanana",
+    "alias": "nb",
+    "name": "NanoBanana API",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "https://api.nanobananaapi.ai/v1/chat/completions",
+    "noAuth": false,
+    "models": [
+      "nanobanana-flash",
+      "nanobanana-pro"
+    ]
+  },
+  {
+    "id": "runwayml",
+    "alias": "runway",
+    "name": "Runway ML",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "https://api.dev.runwayml.com/v1",
+    "noAuth": false,
+    "models": [
+      "gen4_image",
+      "gen4_image_turbo",
+      "gen4_turbo",
+      "gen3a_turbo"
+    ]
+  },
+  {
+    "id": "clinepass",
+    "alias": "clinepass",
+    "name": "ClinePass",
+    "category": "oauth",
+    "authType": "oauth",
+    "wireFormat": "openai",
+    "baseUrl": "https://api.cline.bot/api/v1/chat/completions",
+    "noAuth": false,
+    "models": [
+      "cline-pass/glm-5.2",
+      "cline-pass/kimi-k2.7-code",
+      "cline-pass/kimi-k2.6",
+      "cline-pass/deepseek-v4-pro",
+      "cline-pass/deepseek-v4-flash",
+      "cline-pass/mimo-v2.5"
+    ]
+  },
+  {
+    "id": "freepi",
+    "alias": "fp",
+    "name": "FreePI",
+    "category": "oauth",
+    "authType": "oauth",
+    "wireFormat": "openai",
+    "baseUrl": "https://api.freepi.ai/v1/chat/completions",
+    "noAuth": false,
+    "models": [
+      "particle",
+      "deepseek-v4.1-flash",
+      "glm-5.3-flash",
+      "deepseek-v4-flash",
+      "deepseek-v4-pro",
+      "deepseek-v4.1-flash-1017-ultrafast"
+    ]
+  },
+  {
+    "id": "gptme",
+    "alias": "gptme",
+    "name": "GPT.me (Luna / Terra, keyless)",
+    "category": "free",
+    "authType": "none",
+    "wireFormat": "openai",
+    "baseUrl": "https://gpt.me/api/chat",
+    "noAuth": true,
+    "models": [
+      "gpt-6-luna",
+      "gpt-6-1-terra"
+    ]
+  },
+  {
+    "id": "codebuddy-intl",
+    "alias": "cbai",
+    "name": "CodeBuddy / WorkBuddy AI",
+    "category": "oauth",
+    "authType": "oauth",
+    "wireFormat": "openai",
+    "baseUrl": "https://www.codebuddy.ai/v2/chat/completions",
+    "noAuth": false,
+    "models": [
+      "glm-5.2",
+      "glm-5.1",
+      "glm-5.0",
+      "glm-5.0-turbo",
+      "glm-5v-turbo",
+      "glm-4.7"
+    ]
+  },
+  {
+    "id": "codebuddy-cn",
+    "alias": "cbcn",
+    "name": "CodeBuddy CN / WorkBuddy",
+    "category": "oauth",
+    "authType": "oauth",
+    "wireFormat": "openai",
+    "baseUrl": "https://copilot.tencent.com/v2/chat/completions",
+    "noAuth": false,
+    "models": [
+      "glm-5.2",
+      "glm-5.1",
+      "glm-5v-turbo",
+      "minimax-m3",
+      "kimi-k2.7",
+      "kimi-k2.6"
+    ]
+  },
+  {
+    "id": "cohere",
+    "alias": "cohere",
+    "name": "Cohere",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "https://api.cohere.ai/v1/chat/completions",
+    "noAuth": false,
+    "models": [
+      "command-r-plus-08-2024",
+      "command-r-08-2024",
+      "command-a-03-2025"
+    ]
+  },
+  {
+    "id": "fal-ai",
+    "alias": "fal",
+    "name": "Fal.ai",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "https://queue.fal.run",
+    "noAuth": false,
+    "models": [
+      "fal-ai/flux/schnell",
+      "fal-ai/flux/dev",
+      "fal-ai/flux-pro/v1.1",
+      "fal-ai/flux-pro/v1.1-ultra",
+      "fal-ai/recraft-v3",
+      "fal-ai/ideogram/v2"
+    ]
+  },
+  {
+    "id": "minimax",
+    "alias": "minimax",
+    "name": "Minimax Coding",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "claude",
+    "baseUrl": "https://api.minimax.io/anthropic/v1/messages",
+    "noAuth": false,
+    "models": [
+      "MiniMax-M3",
+      "MiniMax-M2.7",
+      "MiniMax-M2.5",
+      "MiniMax-M2.1",
+      "minimax-image-01",
+      "speech-2.8-hd"
+    ]
+  },
+  {
+    "id": "jetbrains",
+    "alias": "jb",
+    "name": "JetBrains AI (Grazie)",
+    "category": "oauth",
+    "authType": "oauth",
+    "wireFormat": "openai",
+    "baseUrl": "https://api.jetbrains.ai/user/v5/llm/openai/v1/chat/completions",
+    "noAuth": false,
+    "models": [
+      "gpt-6-luna"
+    ]
+  },
+  {
+    "id": "kimchi",
+    "alias": "kimchi",
+    "name": "Kimchi",
+    "category": "freeTier",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "https://llm.kimchi.dev/openai/v1/chat/completions",
+    "noAuth": false,
+    "models": [
+      "minimax-m3",
+      "kimi-k2.7",
+      "kimi-k2.6",
+      "kimi-k2.5",
+      "nemotron-3-ultra-fp4",
+      "minimax-m2.7"
+    ]
+  },
+  {
+    "id": "commandcode",
+    "alias": "cmc",
+    "name": "Command Code",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "commandcode",
+    "baseUrl": "https://api.commandcode.ai/alpha/generate",
+    "noAuth": false,
+    "models": [
+      "deepseek/deepseek-v4-pro",
+      "deepseek/deepseek-v4-flash",
+      "moonshotai/Kimi-K3.1-Pro",
+      "moonshotai/Kimi-K2.7-Code",
+      "moonshotai/Kimi-K2.7-Code-Highspeed",
+      "moonshotai/Kimi-K2.6"
+    ]
+  },
+  {
+    "id": "gitlab",
+    "alias": "",
+    "name": "GitLab Duo",
+    "category": "oauth",
+    "authType": "oauth",
+    "wireFormat": "openai",
+    "baseUrl": "https://gitlab.com/api/v4/chat/completions",
+    "noAuth": false,
+    "models": []
+  },
+  {
+    "id": "deepseek",
+    "alias": "ds",
+    "name": "DeepSeek",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "https://api.deepseek.com/chat/completions",
+    "noAuth": false,
+    "models": [
+      "deepseek-v5-pro",
+      "deepseek-v5-flash",
+      "deepseek-v4-pro",
+      "deepseek-v4-pro-max",
+      "deepseek-v4-pro-none",
+      "deepseek-v4.1-flash"
+    ]
+  },
+  {
+    "id": "iflow",
+    "alias": "if",
+    "name": "iFlow AI",
+    "category": "oauth",
+    "authType": "oauth",
+    "wireFormat": "openai",
+    "baseUrl": "https://apis.iflow.cn/v1/chat/completions",
+    "noAuth": false,
+    "models": [
+      "qwen3-coder-plus",
+      "qwen3-max",
+      "qwen3-vl-plus",
+      "qwen3-max-preview",
+      "qwen3-235b",
+      "qwen3-235b-a22b-instruct"
+    ]
+  },
+  {
+    "id": "sdwebui",
+    "alias": "sdwebui",
+    "name": "SD WebUI",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "http://localhost:7860/sdapi/v1/txt2img",
+    "noAuth": false,
+    "models": [
+      "stable-diffusion-v1-5",
+      "sdxl-base-1.0"
+    ]
+  },
+  {
+    "id": "agnes",
+    "alias": "agnes",
+    "name": "Agnes AI",
+    "category": "freeTier",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "https://apihub.agnes-ai.com/v1/chat/completions",
+    "noAuth": false,
+    "models": [
+      "agnes-2.5-flash",
+      "agnes-2.5-pro",
+      "agnes-2.5-pro-beta",
+      "agnes-3.0-flash"
+    ]
+  },
+  {
+    "id": "atria",
+    "alias": "atria",
+    "name": "Atria Dawn",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "https://api.atria-asi.ai/v1/chat/completions",
+    "noAuth": false,
+    "models": [
+      "Atria-Dawn-Preview"
+    ]
+  },
+  {
+    "id": "bai",
+    "alias": "bai",
+    "name": "B.AI",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "https://api.b.ai/v1/chat/completions",
+    "noAuth": false,
+    "models": []
+  },
+  {
+    "id": "comfyui",
+    "alias": "comfyui",
+    "name": "ComfyUI",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "http://localhost:8188",
+    "noAuth": false,
+    "models": [
+      "flux-dev",
+      "sdxl"
+    ]
+  },
+  {
+    "id": "dahl",
+    "alias": "dahl",
+    "name": "Dahl Inference",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "https://inference.dahl.global/v1/chat/completions",
+    "noAuth": false,
+    "models": [
+      "zai-org/GLM-5.3-Flash",
+      "deepseek-ai/DeepSeek-V4-Flash-0731",
+      "MiniMaxAI/MiniMax-M2.7"
+    ]
+  },
+  {
+    "id": "dothoosh",
+    "alias": "dothoosh",
+    "name": "DotHoosh (دات‌هوش)",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "https://gateway.dothoosh.com/v1/chat/completions",
+    "noAuth": false,
+    "models": [
+      "claude-haiku-5-5",
+      "claude-sonnet-5-5",
+      "claude-opus-5-5",
+      "claude-fable-5-1",
+      "gpt-6-luna",
+      "gpt-6.1-sol"
+    ]
+  },
+  {
+    "id": "muse",
+    "alias": "muse",
+    "name": "Muse (Meta Model API)",
+    "category": "oauth",
+    "authType": "oauth",
+    "wireFormat": "openai",
+    "baseUrl": "https://api.meta.ai/v1/chat/completions",
+    "noAuth": false,
+    "models": [
+      "muse-wonder-1.0",
+      "muse-spark-1.3",
+      "muse-spark-1.2",
+      "muse-spark-1.1",
+      "muse-spark-1.3-contributor",
+      "muse-spark-1.2-contributor"
+    ]
+  },
+  {
+    "id": "tokenharbor",
+    "alias": "tokenharbor",
+    "name": "Token Harbor",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "https://tokenharbor.ai/v1/chat/completions",
+    "noAuth": false,
+    "models": [
+      "claude-opus-5.5",
+      "claude-sonnet-5",
+      "gpt-6-astra",
+      "gpt-6-sol",
+      "deepseek-v4.1-flash:free",
+      "grok-4.7"
+    ]
+  },
+  {
+    "id": "glm-cn",
+    "alias": "glm-cn",
+    "name": "GLM (China)",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "https://open.bigmodel.cn/api/coding/paas/v4/chat/completions",
+    "noAuth": false,
+    "models": [
+      "glm-5.4",
+      "glm-5.3",
+      "glm-5.3-flash",
+      "glm-5.2",
+      "glm-5.1",
+      "glm-5-turbo"
+    ]
+  },
+  {
+    "id": "deepseek-web",
+    "alias": "dsw",
+    "name": "DeepSeek Web",
+    "category": "webCookie",
+    "authType": "cookie",
+    "wireFormat": "openai",
+    "baseUrl": "https://chat.deepseek.com/api/v0",
+    "noAuth": false,
+    "models": [
+      "deepseek-v5-chat",
+      "deepseek-v5-reasoner",
+      "deepseek-chat",
+      "deepseek-reasoner",
+      "deepseek-v4.1-flash",
+      "deepseek-v4.1-pro"
+    ]
+  },
+  {
+    "id": "glm",
+    "alias": "glm",
+    "name": "Zai GLM Coding",
+    "category": "oauth",
+    "authType": "oauth",
+    "wireFormat": "claude",
+    "baseUrl": "https://zcode.z.ai/api/v1/zcode-plan/anthropic/v1/messages",
+    "noAuth": false,
+    "models": [
+      "glm-5.4",
+      "glm-5.3",
+      "glm-5.3-flash",
+      "GLM-5.3",
+      "GLM-5.3-Flash",
+      "glm-5.2"
+    ]
+  },
+  {
+    "id": "gemini-web",
+    "alias": "gweb",
+    "name": "Gemini Web",
+    "category": "webCookie",
+    "authType": "cookie",
+    "wireFormat": "openai",
+    "baseUrl": "https://gemini.google.com/app",
+    "noAuth": false,
+    "models": [
+      "gemini-4-argon",
+      "gemini-3.1-pro",
+      "gemini-3.1-pro-preview",
+      "gemini-3.8-flash",
+      "gemini-3.5-flash-lite",
+      "gemini-2.5-pro"
+    ]
+  },
+  {
+    "id": "kimi-web",
+    "alias": "kweb",
+    "name": "Kimi Web",
+    "category": "webCookie",
+    "authType": "cookie",
+    "wireFormat": "kimi-web",
+    "baseUrl": "https://www.kimi.ai",
+    "noAuth": false,
+    "models": [
+      "k3",
+      "k2d6"
+    ]
+  },
+  {
+    "id": "chatgpt-web",
+    "alias": "cgw",
+    "name": "ChatGPT Web",
+    "category": "webCookie",
+    "authType": "cookie",
+    "wireFormat": "openai",
+    "baseUrl": "https://chatgpt.com/backend-api",
+    "noAuth": false,
+    "models": [
+      "gpt-6",
+      "gpt-6-thinking",
+      "gpt-6-pro",
+      "gpt-5-6",
+      "gpt-5-6-thinking",
+      "gpt-5-5-instant"
+    ]
+  },
+  {
+    "id": "claude-web",
+    "alias": "cw",
+    "name": "Claude Web",
+    "category": "webCookie",
+    "authType": "cookie",
+    "wireFormat": "openai",
+    "baseUrl": "https://claude.ai/api",
+    "noAuth": false,
+    "models": [
+      "claude-sonnet-4-6",
+      "claude-sonnet-5",
+      "claude-opus-5",
+      "claude-fable-5-1",
+      "claude-3-5-sonnet",
+      "claude-3-5-haiku"
+    ]
+  },
+  {
+    "id": "arena-ai",
+    "alias": "arena",
+    "name": "Arena AI",
+    "category": "webCookie",
+    "authType": "cookie",
+    "wireFormat": "arena-ai",
+    "baseUrl": "https://arena.ai/nextjs-api",
+    "noAuth": false,
+    "models": [
+      "gpt-5.5-instant",
+      "gemini-3.1-pro-preview",
+      "gemini-3.6-flash",
+      "gemini-3-flash",
+      "grok-4.20-beta-0309-reasoning",
+      "glm-5"
+    ]
+  },
+  {
+    "id": "grok-web",
+    "alias": "gw",
+    "name": "Grok Web",
+    "category": "webCookie",
+    "authType": "cookie",
+    "wireFormat": "openai",
+    "baseUrl": "https://grok.com/rest/app-chat",
+    "noAuth": false,
+    "models": [
+      "grok-3",
+      "grok-3-mini",
+      "fast",
+      "expert",
+      "heavy"
+    ]
+  },
+  {
+    "id": "copilot-web",
+    "alias": "cpw",
+    "name": "Copilot Web",
+    "category": "webCookie",
+    "authType": "cookie",
+    "wireFormat": "openai",
+    "baseUrl": "https://copilot.microsoft.com/c/api",
+    "noAuth": false,
+    "models": [
+      "copilot-pro",
+      "gpt-4o",
+      "gpt-4-turbo"
+    ]
+  },
+  {
+    "id": "zai-web",
+    "alias": "zw",
+    "name": "Zhipu Z.ai Web",
+    "category": "webCookie",
+    "authType": "cookie",
+    "wireFormat": "openai",
+    "baseUrl": "https://chat.z.ai/openai/chat/completions",
+    "noAuth": false,
+    "models": [
+      "glm-5.3-flash",
+      "glm-5.3",
+      "glm-5.2",
+      "glm-4-plus"
+    ]
+  },
+  {
+    "id": "yuanbao-web",
+    "alias": "ybw",
+    "name": "Tencent Yuanbao Web",
+    "category": "webCookie",
+    "authType": "cookie",
+    "wireFormat": "openai",
+    "baseUrl": "https://yuanbao.tencent.com/api",
+    "noAuth": false,
+    "models": [
+      "deepseek-v3",
+      "deepseek-r1",
+      "hunyuan",
+      "hunyuan-t1"
+    ]
+  },
+  {
+    "id": "notion-web",
+    "alias": "notionw",
+    "name": "Notion AI Web",
+    "category": "webCookie",
+    "authType": "cookie",
+    "wireFormat": "openai",
+    "baseUrl": "https://www.notion.so/api/v3",
+    "noAuth": false,
+    "models": [
+      "claude-3-5-sonnet",
+      "gpt-4o"
+    ]
+  },
+  {
+    "id": "ovh",
+    "alias": "ovh",
+    "name": "OVH Cloud (Kepler AI Keyless)",
+    "category": "free",
+    "authType": "none",
+    "wireFormat": "openai",
+    "baseUrl": "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions",
+    "noAuth": true,
+    "models": [
+      "Qwen3.6-27B",
+      "Qwen3.8-27B",
+      "Qwen3.5-397B-A17B",
+      "gpt-oss-120b",
+      "gpt-oss-20b",
+      "Mistral-Small-3.2-24B-Instruct-2506"
+    ]
+  },
+  {
+    "id": "kilo-free",
+    "alias": "kf",
+    "name": "Kilo Free (No Auth)",
+    "category": "free",
+    "authType": "none",
+    "wireFormat": "openai",
+    "baseUrl": "https://api.kilo.ai/api/openrouter/chat/completions",
+    "noAuth": true,
+    "models": [
+      "kilo-auto/free",
+      "openrouter/free",
+      "baidu/ernie-5.5-flash-preview:free",
+      "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "nvidia/nemotron-3.5-super-vl:free",
+      "nvidia/nemotron-3.5-lightning:free"
+    ]
+  },
+  {
+    "id": "venice",
+    "alias": "venice",
+    "name": "Venice AI (Keyless Webchat)",
+    "category": "free",
+    "authType": "none",
+    "wireFormat": "venice",
+    "baseUrl": "https://outerface.venice.ai/api/inference/chat",
+    "noAuth": true,
+    "models": [
+      "deepseek-v4-1-flash-uncensored",
+      "olafangensan-glm-4.7-flash-heretic",
+      "venice-uncensored-1-2",
+      "qwen3-coder-480b-a35b-instruct-turbo",
+      "nvidia-nemotron-3-nano-30b-a3b",
+      "nvidia-nemotron-3-ultra-550b-a55b"
+    ]
+  },
+  {
+    "id": "hyperbolic",
+    "alias": "hyp",
+    "name": "Hyperbolic",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "https://api.hyperbolic.xyz/v1/chat/completions",
+    "noAuth": false,
+    "models": [
+      "Qwen/QwQ-32B",
+      "deepseek-ai/DeepSeek-R1",
+      "deepseek-ai/DeepSeek-V3",
+      "meta-llama/Llama-3.3-70B-Instruct",
+      "meta-llama/Llama-3.2-3B-Instruct",
+      "Qwen/Qwen2.5-72B-Instruct"
+    ]
+  },
+  {
+    "id": "vercel-ai-gateway",
+    "alias": "vercel",
+    "name": "Vercel AI Gateway",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "https://ai-gateway.vercel.sh/v1/chat/completions",
+    "noAuth": false,
+    "models": []
+  },
+  {
+    "id": "kimi",
+    "alias": "kimi",
+    "name": "Kimi",
+    "category": "oauth",
+    "authType": "oauth",
+    "wireFormat": "claude",
+    "baseUrl": "https://api.kimi.com/coding/v1/messages",
+    "noAuth": false,
+    "models": [
+      "kimi-k3",
+      "k3",
+      "kimi-for-coding",
+      "kimi-for-coding-highspeed",
+      "kimi-k2.7-code",
+      "kimi-k2.7-code-highspeed"
+    ]
+  },
+  {
+    "id": "perplexity",
+    "alias": "pplx",
+    "name": "Perplexity",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "https://api.perplexity.ai/chat/completions",
+    "noAuth": false,
+    "models": [
+      "sonar-pro",
+      "sonar"
+    ]
+  },
+  {
+    "id": "perplexity-agent",
+    "alias": "pa",
+    "name": "Perplexity Agent",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai-responses",
+    "baseUrl": "https://api.perplexity.ai/v1/responses",
+    "noAuth": false,
+    "models": [
+      "perplexity/sonar",
+      "openai/gpt-5.5",
+      "openai/gpt-5.4",
+      "openai/gpt-5.4-mini",
+      "anthropic/claude-sonnet-4-6",
+      "anthropic/claude-opus-4-8"
+    ]
+  },
+  {
+    "id": "minimax-cn",
+    "alias": "minimax-cn",
+    "name": "Minimax (China)",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "claude",
+    "baseUrl": "https://api.minimaxi.com/anthropic/v1/messages",
+    "noAuth": false,
+    "models": [
+      "MiniMax-M3",
+      "MiniMax-M2.7",
+      "MiniMax-M2.5",
+      "MiniMax-M2.1",
+      "speech-2.8-hd",
+      "speech-2.8-turbo"
+    ]
+  },
+  {
+    "id": "opencode-zen",
+    "alias": "ocz",
+    "name": "OpenCode Zen",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "https://opencode.ai/zen/v1/chat/completions",
+    "noAuth": false,
+    "models": [
+      "claude-fable-5",
+      "claude-fable-5-1",
+      "claude-opus-5",
+      "claude-opus-4-8",
+      "claude-opus-4-7",
+      "claude-opus-4-6"
+    ]
+  },
+  {
+    "id": "opencode-go",
+    "alias": "ocg",
+    "name": "OpenCode Go",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "https://opencode.ai/zen/go/v1/chat/completions",
+    "noAuth": false,
+    "models": [
+      "gemini-4-argon-contributor",
+      "deepseek-flash",
+      "glm-5.3-flash",
+      "glm-5.3",
+      "glm-5.2",
+      "glm-5.1"
+    ]
+  },
+  {
+    "id": "siliconflow",
+    "alias": "siliconflow",
+    "name": "SiliconFlow",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "https://api.siliconflow.com/v1/chat/completions",
+    "noAuth": false,
+    "models": [
+      "deepseek-ai/DeepSeek-V4-Pro",
+      "deepseek-ai/DeepSeek-V4-Flash",
+      "deepseek-ai/DeepSeek-V3.2",
+      "deepseek-ai/DeepSeek-V3.2-Exp",
+      "deepseek-ai/DeepSeek-V3.1",
+      "deepseek-ai/DeepSeek-V3.1-Terminus"
+    ]
+  },
+  {
+    "id": "vertex-partner",
+    "alias": "vxp",
+    "name": "Vertex Partner",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "https://aiplatform.googleapis.com",
+    "noAuth": false,
+    "models": [
+      "deepseek-ai/deepseek-v3.2-maas",
+      "qwen/qwen3-next-80b-a3b-thinking-maas",
+      "qwen/qwen3-next-80b-a3b-instruct-maas",
+      "zai-org/glm-5-maas"
+    ]
+  },
+  {
+    "id": "volcengine-ark",
+    "alias": "ark",
+    "name": "Volcengine Ark",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "https://ark.cn-beijing.volces.com/api/coding/v3/chat/completions",
+    "noAuth": false,
+    "models": [
+      "Doubao-Seed-2.0-Code",
+      "Doubao-Seed-2.0-pro",
+      "Doubao-Seed-2.0-lite",
+      "Doubao-Seed-Code",
+      "DeepSeek-V4-Flash",
+      "DeepSeek-V4-Pro"
+    ]
+  },
+  {
+    "id": "grok-cli",
+    "alias": "gcli",
+    "name": "Grok CLI (Grok Build)",
+    "category": "oauth",
+    "authType": "oauth",
+    "wireFormat": "openai-responses",
+    "baseUrl": "https://api.example.com/responses",
+    "noAuth": false,
+    "models": [
+      "",
+      "grok-4.7",
+      "grok-4.5",
+      "grok-4.5-high",
+      "grok-4.5-medium",
+      "grok-4.5-low"
+    ]
+  },
+  {
+    "id": "xai",
+    "alias": "xai",
+    "name": "xAI (Grok)",
+    "category": "oauth",
+    "authType": "oauth",
+    "wireFormat": "openai",
+    "baseUrl": "https://api.x.ai/v1/chat/completions",
+    "noAuth": false,
+    "models": [
+      "grok-4.7",
+      "grok-4.6",
+      "grok-4.5",
+      "grok-4",
+      "grok-4-fast-reasoning",
+      "grok-code-fast-1"
+    ]
+  },
+  {
+    "id": "xiaomi-mimo",
+    "alias": "mimo",
+    "name": "Xiaomi MiMo",
+    "category": "oauth",
+    "authType": "oauth",
+    "wireFormat": "openai",
+    "baseUrl": "https://api.xiaomimimo.com/v1/chat/completions",
+    "noAuth": false,
+    "models": [
+      "mimo-v2.6-pro",
+      "mimo-v2.6-flash",
+      "mimo-v2.6-pro-ultraspeed",
+      "mimo-v2.5-pro",
+      "mimo-v2.5",
+      "mimo-v2-omni"
+    ]
+  },
+  {
+    "id": "xiaomi-tokenplan",
+    "alias": "xmtp",
+    "name": "Xiaomi MiMo (Token Plan)",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "https://token-plan-sgp.xiaomimimo.com/v1/chat/completions",
+    "noAuth": false,
+    "models": [
+      "mimo-v2.5-pro",
+      "mimo-v2.5-pro-claude",
+      "mimo-v2.5",
+      "mimo-v2-pro",
+      "mimo-v2-omni",
+      "mimo-v2-tts"
+    ]
+  },
+  {
+    "id": "api-airforce",
+    "alias": "af",
+    "name": "API.airforce",
+    "category": "freeTier",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "https://api.airforce/v1/chat/completions",
+    "noAuth": false,
+    "models": [
+      "gpt-oss-120b",
+      "gpt-oss-20b",
+      "kimi-k2.7-code"
+    ]
+  },
+  {
+    "id": "aws-polly",
+    "alias": "polly",
+    "name": "AWS Polly",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "https://polly.{region}.amazonaws.com/v1/speech",
+    "noAuth": false,
+    "models": []
+  },
+  {
+    "id": "baidu",
+    "alias": "qianfan",
+    "name": "Baidu Qianfan",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "https://qianfan.baidubce.com/v2/chat/completions",
+    "noAuth": false,
+    "models": [
+      "deepseek-v4-pro",
+      "deepseek-v4-flash",
+      "glm-5.2",
+      "glm-5.1",
+      "kimi-k2.6",
+      "qwen3.5-397b-a17b"
+    ]
+  },
+  {
+    "id": "bazaarlink",
+    "alias": "bzl",
+    "name": "Bazaarlink",
+    "category": "freeTier",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "https://bazaarlink.ai/api/v1/chat/completions",
+    "noAuth": false,
+    "models": [
+      "auto:free",
+      "claude-opus-4.7",
+      "claude-sonnet-4.6",
+      "claude-haiku-4.5",
+      "gpt-5.5",
+      "gpt-5.4"
+    ]
+  },
+  {
+    "id": "bluesminds",
+    "alias": "bm",
+    "name": "BluesMinds",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "https://api.bluesminds.com/v1/chat/completions",
+    "noAuth": false,
+    "models": [
+      "gpt-4.1",
+      "gpt-4.1-mini",
+      "gpt-4.1-nano",
+      "claude-sonnet-4-5",
+      "claude-haiku-4-5",
+      "gemini-2.0-flash"
+    ]
+  },
+  {
+    "id": "brave-search",
+    "alias": "brave",
+    "name": "Brave Search",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "",
+    "noAuth": false,
+    "models": []
+  },
+  {
+    "id": "cartesia",
+    "alias": "cartesia",
+    "name": "Cartesia",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "https://api.cartesia.ai/tts/bytes",
+    "noAuth": false,
+    "models": []
+  },
+  {
+    "id": "coqui",
+    "alias": "coqui",
+    "name": "Coqui TTS",
+    "category": "freeTier",
+    "authType": "none",
+    "wireFormat": "openai",
+    "baseUrl": "http://localhost:5002/api/tts",
+    "noAuth": true,
+    "models": []
+  },
+  {
+    "id": "devin-cli",
+    "alias": "dv",
+    "name": "Devin CLI",
+    "category": "free",
+    "authType": "none",
+    "wireFormat": "openai",
+    "baseUrl": "",
+    "noAuth": true,
+    "models": [
+      "swe-1.6-fast",
+      "swe-1.6",
+      "swe-1.5-fast",
+      "swe-1.5",
+      "claude-opus-4.7-max",
+      "claude-opus-4.7-high"
+    ]
+  },
+  {
+    "id": "edge-tts",
+    "alias": "edge-tts",
+    "name": "Edge TTS",
+    "category": "freeTier",
+    "authType": "none",
+    "wireFormat": "openai",
+    "baseUrl": "",
+    "noAuth": true,
+    "models": []
+  },
+  {
+    "id": "elevenlabs",
+    "alias": "el",
+    "name": "ElevenLabs",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "https://api.elevenlabs.io/v1/text-to-speech",
+    "noAuth": false,
+    "models": []
+  },
+  {
+    "id": "exa",
+    "alias": "exa",
+    "name": "Exa",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "",
+    "noAuth": false,
+    "models": []
+  },
+  {
+    "id": "firecrawl",
+    "alias": "firecrawl",
+    "name": "Firecrawl",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "",
+    "noAuth": false,
+    "models": []
+  },
+  {
+    "id": "fish-audio",
+    "alias": "fish",
+    "name": "Fish Audio",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "https://api.fish.audio/v1/tts",
+    "noAuth": false,
+    "models": []
+  },
+  {
+    "id": "google-pse",
+    "alias": "gpse",
+    "name": "Google PSE",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "",
+    "noAuth": false,
+    "models": []
+  },
+  {
+    "id": "google-tts",
+    "alias": "google-tts",
+    "name": "Google TTS",
+    "category": "freeTier",
+    "authType": "none",
+    "wireFormat": "openai",
+    "baseUrl": "",
+    "noAuth": true,
+    "models": []
+  },
+  {
+    "id": "inworld",
+    "alias": "inworld",
+    "name": "Inworld TTS",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "https://api.inworld.ai/tts/v1/voice",
+    "noAuth": false,
+    "models": []
+  },
+  {
+    "id": "jina-ai",
+    "alias": "jina",
+    "name": "Jina AI",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "https://api.jina.ai/v1/embeddings",
+    "noAuth": false,
+    "models": []
+  },
+  {
+    "id": "jina-reader",
+    "alias": "jina-reader",
+    "name": "Jina Reader",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "",
+    "noAuth": false,
+    "models": []
+  },
+  {
+    "id": "linkup",
+    "alias": "linkup",
+    "name": "Linkup",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "",
+    "noAuth": false,
+    "models": []
+  },
+  {
+    "id": "llm7",
+    "alias": "llm7",
+    "name": "LLM7",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "https://api.llm7.io/v1/chat/completions",
+    "noAuth": false,
+    "models": [
+      "gpt-5.5",
+      "claude-opus-5",
+      "deepseek-v4-flash",
+      "grok-4.5",
+      "kimi-k3"
+    ]
+  },
+  {
+    "id": "local-device",
+    "alias": "local-device",
+    "name": "Local Device",
+    "category": "freeTier",
+    "authType": "none",
+    "wireFormat": "openai",
+    "baseUrl": "",
+    "noAuth": true,
+    "models": []
+  },
+  {
+    "id": "morph",
+    "alias": "morph",
+    "name": "Morph",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "https://api.morphllm.com/v1/chat/completions",
+    "noAuth": false,
+    "models": [
+      "morph-v3-large",
+      "morph-v3-fast",
+      "morph-qwen35-397b",
+      "morph-minimax27-230b",
+      "morph-qwen36-27b",
+      "morph-dsv4flash"
+    ]
+  },
+  {
+    "id": "ollama-search",
+    "alias": "ollama-search",
+    "name": "Ollama Search",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "",
+    "noAuth": false,
+    "models": []
+  },
+  {
+    "id": "playht",
+    "alias": "playht",
+    "name": "PlayHT",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "https://api.play.ht/api/v2/tts/stream",
+    "noAuth": false,
+    "models": []
+  },
+  {
+    "id": "sambanova",
+    "alias": "samba",
+    "name": "SambaNova",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "https://api.sambanova.ai/v1/chat/completions",
+    "noAuth": false,
+    "models": [
+      "MiniMax-M2.7"
+    ]
+  },
+  {
+    "id": "searchapi",
+    "alias": "searchapi",
+    "name": "SearchAPI",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "",
+    "noAuth": false,
+    "models": []
+  },
+  {
+    "id": "searxng",
+    "alias": "searxng",
+    "name": "SearXNG",
+    "category": "freeTier",
+    "authType": "none",
+    "wireFormat": "openai",
+    "baseUrl": "",
+    "noAuth": true,
+    "models": []
+  },
+  {
+    "id": "serper",
+    "alias": "serper",
+    "name": "Serper",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "",
+    "noAuth": false,
+    "models": []
+  },
+  {
+    "id": "tavily",
+    "alias": "tavily",
+    "name": "Tavily",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "",
+    "noAuth": false,
+    "models": []
+  },
+  {
+    "id": "tencent",
+    "alias": "hunyuan",
+    "name": "Tencent Hunyuan",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "https://api.hunyuan.cloud.tencent.com/v1/chat/completions",
+    "noAuth": false,
+    "models": [
+      "hunyuan-turbos-latest",
+      "hunyuan-t1-latest"
+    ]
+  },
+  {
+    "id": "tinyfish",
+    "alias": "tinyfish",
+    "name": "TinyFish",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "",
+    "noAuth": false,
+    "models": []
+  },
+  {
+    "id": "tokenrouter",
+    "alias": "tokenrouter",
+    "name": "TokenRouter",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "https://api.tokenrouter.com/v1/chat/completions",
+    "noAuth": false,
+    "models": [
+      "anthropic/claude-haiku-4.5",
+      "anthropic/claude-sonnet-4.6",
+      "anthropic/claude-opus-4.8",
+      "anthropic/claude-opus-4.8-fast",
+      "openai/gpt-5.4",
+      "openai/gpt-5.4-mini"
+    ]
+  },
+  {
+    "id": "topaz",
+    "alias": "topaz",
+    "name": "Topaz",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "",
+    "noAuth": false,
+    "models": []
+  },
+  {
+    "id": "tortoise",
+    "alias": "tortoise",
+    "name": "Tortoise TTS",
+    "category": "freeTier",
+    "authType": "none",
+    "wireFormat": "openai",
+    "baseUrl": "http://localhost:5000/api/tts",
+    "noAuth": true,
+    "models": []
+  },
+  {
+    "id": "trae",
+    "alias": "tr",
+    "name": "Trae",
+    "category": "oauth",
+    "authType": "oauth",
+    "wireFormat": "openai",
+    "baseUrl": "https://core-normal.trae.ai/api/remote/v1",
+    "noAuth": false,
+    "models": [
+      "auto",
+      "work",
+      "gemini-3.1-pro",
+      "gemini-3-flash-solo",
+      "minimax-m3",
+      "minimax-m2.7"
+    ]
+  },
+  {
+    "id": "windsurf",
+    "alias": "ws",
+    "name": "Windsurf",
+    "category": "oauth",
+    "authType": "oauth",
+    "wireFormat": "openai",
+    "baseUrl": "https://server.codeium.com/exa.language_server_pb.LanguageServerService/GetChatMessage",
+    "noAuth": false,
+    "models": [
+      "swe-1.6-fast",
+      "swe-1.6",
+      "swe-1.5-fast",
+      "swe-1.5",
+      "claude-opus-4.7-max",
+      "claude-opus-4.7-xhigh"
+    ]
+  },
+  {
+    "id": "xquik",
+    "alias": "xquik",
+    "name": "Xquik",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "",
+    "noAuth": false,
+    "models": []
+  },
+  {
+    "id": "youcom",
+    "alias": "youcom",
+    "name": "You.com Search",
+    "category": "apikey",
+    "authType": "apikey",
+    "wireFormat": "openai",
+    "baseUrl": "",
+    "noAuth": false,
+    "models": []
+  },
+  {
+    "id": "zcode",
+    "alias": "zc",
+    "name": "ZCode (Z.ai)",
+    "category": "oauth",
+    "authType": "oauth",
+    "wireFormat": "claude",
+    "baseUrl": "https://zcode.z.ai/api/v1/zcode-plan/anthropic",
+    "noAuth": false,
+    "models": [
+      "GLM-5.3-Flash",
+      "glm-5.3-flash",
+      "GLM-5.3",
+      "glm-5.3"
+    ]
+  },
+  {
+    "id": "zed",
+    "alias": "zd",
+    "name": "Zed",
+    "category": "oauth",
+    "authType": "oauth",
+    "wireFormat": "openai",
+    "baseUrl": "https://cloud.zed.dev/completions",
+    "noAuth": false,
+    "models": []
+  }
+]
