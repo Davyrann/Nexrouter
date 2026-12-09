@@ -1,0 +1,46 @@
+services:
+  nexrouter:
+    image: ghcr.io/davyrann/nexrouter:${NEXROUTER_IMAGE_TAG:-latest}
+    container_name: nexrouter
+    restart: unless-stopped
+    ports:
+      - "${PORT:-20128}:20128"
+    environment:
+      HOST: "0.0.0.0"
+      PORT: "20128"
+      DATA_DIR: "/data"
+
+      # Dashboard auth & public reverse proxy settings
+      INITIAL_PASSWORD: "${INITIAL_PASSWORD:-}"
+      ALLOW_REMOTE_DEFAULT_LOGIN: "${ALLOW_REMOTE_DEFAULT_LOGIN:-false}"
+      AUTH_COOKIE_SECURE: "${AUTH_COOKIE_SECURE:-false}"
+      PUBLIC_BASE_URL: "${PUBLIC_BASE_URL:-}"
+      REQUIRE_API_KEY: "${REQUIRE_API_KEY:-}"
+      ENABLE_REQUEST_LOGS: "${ENABLE_REQUEST_LOGS:-false}"
+
+      # Optional persistent secrets (auto-generated in /data when left empty)
+      JWT_SECRET: "${JWT_SECRET:-}"
+      API_KEY_SECRET: "${API_KEY_SECRET:-}"
+      MACHINE_ID: "${MACHINE_ID:-}"
+
+      # Optional outbound proxy
+      OUTBOUND_PROXY: "${OUTBOUND_PROXY:-}"
+      NO_PROXY: "${NO_PROXY:-}"
+
+      # Optional OAuth provider app credentials
+      ANTIGRAVITY_OAUTH_CLIENT_ID: "${ANTIGRAVITY_OAUTH_CLIENT_ID:-}"
+      ANTIGRAVITY_OAUTH_CLIENT_SECRET: "${ANTIGRAVITY_OAUTH_CLIENT_SECRET:-}"
+      GOOGLE_OAUTH_CLIENT_ID: "${GOOGLE_OAUTH_CLIENT_ID:-}"
+      GOOGLE_OAUTH_CLIENT_SECRET: "${GOOGLE_OAUTH_CLIENT_SECRET:-}"
+      KIMI_OAUTH_CLIENT_ID: "${KIMI_OAUTH_CLIENT_ID:-}"
+    volumes:
+      - nexrouter_data:/data
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:20128/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  nexrouter_data:
