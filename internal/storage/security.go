@@ -186,11 +186,33 @@ func (d *DB) ListNotifications(limit int) ([]Notification, error) {
 // --- Proxy Pools (proxyPools table) ---
 
 type proxyPoolBlob struct {
-	Name      string `json:"name"`
-	URL       string `json:"url"`
-	Protocol  string `json:"protocol,omitempty"`
-	LatencyMs int64  `json:"latencyMs"`
-	LastError string `json:"lastError,omitempty"`
+	Name         string `json:"name"`
+	URL          string `json:"url"`
+	Protocol     string `json:"protocol,omitempty"`
+	Source       string `json:"source,omitempty"`
+	NoProxy      string `json:"noProxy,omitempty"`
+	StrictProxy  bool   `json:"strictProxy,omitempty"`
+	EgressIP     string `json:"egressIp,omitempty"`
+	Location     string `json:"loc,omitempty"`
+	LatencyMs    int64  `json:"latencyMs"`
+	LastError    string `json:"lastError,omitempty"`
+	LastTestedAt string `json:"lastTestedAt,omitempty"`
+}
+
+func inferProxySource(source, protocol, name string) string {
+	s := strings.ToLower(strings.TrimSpace(source))
+	if s == "manual" || s == "harvested" || s == "relay" {
+		return s
+	}
+	switch strings.ToLower(strings.TrimSpace(protocol)) {
+	case "cloudflare", "vercel", "deno", "netlify":
+		return "relay"
+	}
+	lowName := strings.ToLower(strings.TrimSpace(name))
+	if strings.HasPrefix(lowName, "nexrouter-proxy-") || strings.HasPrefix(lowName, "xrouter-proxy-") {
+		return "harvested"
+	}
+	return "manual"
 }
 
 func scanProxyPool(scanner interface{ Scan(...any) error }) (ProxyPool, error) {
@@ -206,8 +228,16 @@ func scanProxyPool(scanner interface{ Scan(...any) error }) (ProxyPool, error) {
 		p.Name = blob.Name
 		p.URL = blob.URL
 		p.Protocol = blob.Protocol
+		p.Source = inferProxySource(blob.Source, blob.Protocol, blob.Name)
+		p.NoProxy = blob.NoProxy
+		p.StrictProxy = blob.StrictProxy
+		p.EgressIP = blob.EgressIP
+		p.Location = blob.Location
 		p.LatencyMs = blob.LatencyMs
 		p.LastError = blob.LastError
+		p.LastTestedAt = blob.LastTestedAt
+	} else {
+		p.Source = "manual"
 	}
 	if p.TestStatus == "" {
 		p.TestStatus = "unknown"
@@ -264,14 +294,21 @@ func (d *DB) CreateProxyPool(p ProxyPool) (ProxyPool, error) {
 			p.Protocol = "http"
 		}
 	}
+	p.Source = inferProxySource(p.Source, p.Protocol, p.Name)
 	p.CreatedAt = now
 	p.UpdatedAt = now
 	b, _ := json.Marshal(proxyPoolBlob{
-		Name:      p.Name,
-		URL:       strings.TrimSpace(p.URL),
-		Protocol:  p.Protocol,
-		LatencyMs: p.LatencyMs,
-		LastError: p.LastError,
+		Name:         p.Name,
+		URL:          strings.TrimSpace(p.URL),
+		Protocol:     p.Protocol,
+		Source:       p.Source,
+		NoProxy:      strings.TrimSpace(p.NoProxy),
+		StrictProxy:  p.StrictProxy,
+		EgressIP:     strings.TrimSpace(p.EgressIP),
+		Location:     strings.TrimSpace(p.Location),
+		LatencyMs:    p.LatencyMs,
+		LastError:    p.LastError,
+		LastTestedAt: p.LastTestedAt,
 	})
 	_, err := d.sqlDB.Exec(
 		`INSERT INTO proxyPools(id, isActive, testStatus, data, createdAt, updatedAt) VALUES(?, ?, ?, ?, ?, ?)`,
@@ -285,12 +322,19 @@ func (d *DB) CreateProxyPool(p ProxyPool) (ProxyPool, error) {
 
 func (d *DB) UpdateProxyPool(p ProxyPool) (ProxyPool, error) {
 	p.UpdatedAt = nowISO()
+	p.Source = inferProxySource(p.Source, p.Protocol, p.Name)
 	b, _ := json.Marshal(proxyPoolBlob{
-		Name:      p.Name,
-		URL:       strings.TrimSpace(p.URL),
-		Protocol:  p.Protocol,
-		LatencyMs: p.LatencyMs,
-		LastError: p.LastError,
+		Name:         p.Name,
+		URL:          strings.TrimSpace(p.URL),
+		Protocol:     p.Protocol,
+		Source:       p.Source,
+		NoProxy:      strings.TrimSpace(p.NoProxy),
+		StrictProxy:  p.StrictProxy,
+		EgressIP:     strings.TrimSpace(p.EgressIP),
+		Location:     strings.TrimSpace(p.Location),
+		LatencyMs:    p.LatencyMs,
+		LastError:    p.LastError,
+		LastTestedAt: p.LastTestedAt,
 	})
 	res, err := d.sqlDB.Exec(
 		`UPDATE proxyPools SET isActive = ?, testStatus = ?, data = ?, updatedAt = ? WHERE id = ?`,

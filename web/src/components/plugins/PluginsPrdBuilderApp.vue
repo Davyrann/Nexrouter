@@ -221,7 +221,7 @@ onBeforeUnmount(() => {
         <div class="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            class="flex h-8 min-w-[200px] items-center justify-between gap-2 rounded-[6px] border border-[#27272A] bg-[#0B0B0E] px-3 font-mono text-[11.5px] hover:border-[#3F3F46] cursor-pointer"
+            class="flex h-8 w-full sm:w-auto sm:min-w-[200px] max-w-full items-center justify-between gap-2 rounded-[6px] border border-[#27272A] bg-[#0B0B0E] px-3 font-mono text-[11.5px] hover:border-[#3F3F46] cursor-pointer"
             @click="showModelPicker = true"
           >
             <span :class="['truncate', model ? 'text-[#FAFAFA]' : 'text-[#71717A]']">

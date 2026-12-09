@@ -94,12 +94,41 @@ export interface ProxyPoolDTO {
   id: string;
   name: string;
   url: string;
+  proxyUrl?: string;
   protocol: string;
+  type?: string;
+  source?: "manual" | "harvested" | "relay";
+  noProxy?: string;
+  strictProxy?: boolean;
+  egressIp?: string;
+  loc?: string;
   isActive: boolean;
   lastLatencyMs: number;
   lastStatus: string;
+  testStatus?: string;
   lastError: string;
+  lastTestedAt?: string;
+  boundCount?: number;
   createdAt: string;
+}
+
+export interface HarvestStatusDTO {
+  running: boolean;
+  loopIntervalMinutes: number;
+  targetCount: number;
+  lastRunAt?: string;
+  lastAdded: number;
+  lastTested: number;
+  lastMessage: string;
+}
+
+export interface AutoScanStatusDTO {
+  running: boolean;
+  intervalMinutes: number;
+  lastRunAt?: string;
+  lastScanned: number;
+  lastPruned: number;
+  lastMessage: string;
 }
 
 export interface ShareTokenDTO {

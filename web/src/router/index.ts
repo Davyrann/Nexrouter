@@ -9,6 +9,7 @@ import UsageView from "@/views/UsageView.vue";
 import QuotaView from "@/views/QuotaView.vue";
 import TokenSaverView from "@/views/TokenSaverView.vue";
 import PluginsView from "@/views/PluginsView.vue";
+import ProxyPoolsView from "@/views/ProxyPoolsView.vue";
 import ConsoleLogView from "@/views/ConsoleLogView.vue";
 import SettingsView from "@/views/SettingsView.vue";
 import MediaEngineView from "@/views/MediaEngineView.vue";
@@ -43,8 +44,10 @@ const navRoutes = NAV_ITEMS.map((item) => {
                     ? TokenSaverView
                     : item.id === "plugins"
                       ? PluginsView
-                      : item.id === "console-log"
-                        ? ConsoleLogView
+                      : item.id === "proxy-pools"
+                        ? ProxyPoolsView
+                        : item.id === "console-log"
+                          ? ConsoleLogView
                         : item.id === "settings"
                           ? SettingsView
                           : mediaEngineId

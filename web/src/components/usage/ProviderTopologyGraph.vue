@@ -824,7 +824,7 @@ function formatNum(n: number): string {
 <template>
   <div
     ref="containerRef"
-    class="relative h-[430px] w-full overflow-hidden rounded-[8px] border border-[#27272A] bg-[#0B0B0E] select-none touch-none"
+    class="relative h-[340px] sm:h-[430px] w-full overflow-hidden rounded-[8px] border border-[#27272A] bg-[#0B0B0E] select-none touch-none"
     :class="dragging || draggingNodeId ? 'cursor-grabbing' : 'cursor-grab'"
     @pointerdown="onPointerDown"
     @pointermove="onPointerMove"
@@ -1043,7 +1043,7 @@ function formatNum(n: number): string {
     <!-- Hover / Traced Provider Telemetry Tooltip -->
     <div
       v-if="hoveredNode && !dragging && !draggingNodeId"
-      class="pointer-events-none absolute right-3 top-3 z-30 min-w-[215px] rounded-[6px] border border-[#27272A] bg-[#111114]/95 p-3 shadow-xl backdrop-blur-sm space-y-1.5"
+      class="pointer-events-none absolute right-3 top-3 z-30 max-w-[calc(100%-24px)] sm:min-w-[215px] rounded-[6px] border border-[#27272A] bg-[#111114]/95 p-3 shadow-xl backdrop-blur-sm space-y-1.5"
     >
       <div class="flex items-center justify-between gap-2">
         <span class="text-[12px] font-semibold text-[#FAFAFA] truncate">{{ hoveredNode.name }}</span>

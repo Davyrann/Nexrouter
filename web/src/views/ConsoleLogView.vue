@@ -242,11 +242,11 @@ onBeforeUnmount(() => {
     <section class="rounded-[8px] border border-[#27272A] bg-[#111114] overflow-hidden">
       <!-- Header & Tabs -->
       <div class="flex flex-col gap-3 border-b border-[#1E1E22] p-4 sm:flex-row sm:items-center sm:justify-between">
-        <div class="flex items-center gap-2.5">
-          <div class="flex h-8 w-8 items-center justify-center rounded-[6px] border border-[#27272A] bg-[#0B0B0E] text-[#F97316]">
+        <div class="flex flex-wrap items-center gap-2.5 min-w-0">
+          <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] border border-[#27272A] bg-[#0B0B0E] text-[#F97316]">
             <Terminal class="h-4 w-4" />
           </div>
-          <div class="flex items-center gap-1 rounded-[6px] border border-[#27272A] bg-[#0B0B0E] p-0.5 font-mono text-[11.5px]">
+          <div class="flex flex-wrap items-center gap-1 rounded-[6px] border border-[#27272A] bg-[#0B0B0E] p-0.5 font-mono text-[11.5px]">
             <button
               type="button"
               :class="[
@@ -309,7 +309,7 @@ onBeforeUnmount(() => {
       <!-- TAB 1: CONSOLE LOGS -->
       <template v-if="activeTab === 'logs'">
         <div class="flex flex-wrap items-center gap-2 border-b border-[#1E1E22] bg-[#0E0E11] px-4 py-2.5">
-          <div class="relative flex-1 min-w-[200px]">
+          <div class="relative w-full sm:w-auto sm:flex-1 sm:min-w-[200px]">
             <Search class="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#71717A]" />
             <input
               v-model="searchQuery"
@@ -318,7 +318,7 @@ onBeforeUnmount(() => {
               class="h-7 w-full rounded-[5px] border border-[#27272A] bg-[#09090B] pl-8 pr-2.5 font-mono text-[11.5px] text-[#FAFAFA] focus:border-[#F97316] focus:outline-none"
             />
           </div>
-          <div class="flex items-center gap-1 font-mono text-[10.5px]">
+          <div class="flex flex-wrap items-center gap-1 font-mono text-[10.5px]">
             <button
               v-for="lvl in ['ALL', 'INFO', 'WARN', 'ERROR', 'DEBUG']"
               :key="lvl"
@@ -346,13 +346,13 @@ onBeforeUnmount(() => {
           <div
             v-for="(line, idx) in filteredLines"
             :key="line.id || idx"
-            class="flex items-start gap-2.5 rounded-[4px] px-1.5 py-0.5 hover:bg-[#141418]"
+            class="flex flex-wrap sm:flex-nowrap items-start gap-x-2 gap-y-0.5 sm:gap-2.5 rounded-[4px] px-1.5 py-1 sm:py-0.5 hover:bg-[#141418]"
           >
-            <span class="w-8 shrink-0 select-none text-right text-[#52525B] tabular-nums">{{ idx + 1 }}</span>
+            <span class="w-6 sm:w-8 shrink-0 select-none text-right text-[#52525B] tabular-nums">{{ idx + 1 }}</span>
             <span class="shrink-0 text-[#52525B] tabular-nums">{{ line.timestamp.slice(11, 19) }}</span>
             <span :class="['w-12 shrink-0 font-semibold', levelClass(line.level)]">[{{ line.level }}]</span>
             <span class="shrink-0 text-[#A1A1AA]">[{{ line.component }}]</span>
-            <span class="break-all text-[#E4E4E7]">{{ line.message }}</span>
+            <span class="w-full sm:w-auto break-words sm:break-all text-[#E4E4E7]">{{ line.message }}</span>
           </div>
         </div>
       </template>
@@ -360,7 +360,7 @@ onBeforeUnmount(() => {
       <!-- TAB 2: BANNED IPS & JAIL -->
       <div v-else class="p-4 space-y-5">
         <form class="flex flex-wrap items-end gap-2.5" @submit.prevent="addManualBan">
-          <label class="w-44 space-y-1">
+          <label class="w-full sm:w-44 space-y-1">
             <span class="font-mono text-[11px] text-[#71717A]">IP Address</span>
             <input
               v-model="banForm.ip"
@@ -369,7 +369,7 @@ onBeforeUnmount(() => {
               class="h-8 w-full rounded-[6px] border border-[#27272A] bg-[#0B0B0E] px-2.5 font-mono text-[12px] text-[#FAFAFA] focus:border-[#F97316] focus:outline-none"
             />
           </label>
-          <label class="w-52 space-y-1">
+          <label class="w-full sm:w-52 space-y-1">
             <span class="font-mono text-[11px] text-[#71717A]">Alasan</span>
             <input
               v-model="banForm.reason"
@@ -378,7 +378,7 @@ onBeforeUnmount(() => {
               class="h-8 w-full rounded-[6px] border border-[#27272A] bg-[#0B0B0E] px-2.5 font-mono text-[12px] text-[#FAFAFA] focus:border-[#F97316] focus:outline-none"
             />
           </label>
-          <label class="w-36 space-y-1">
+          <label class="w-full sm:w-36 space-y-1">
             <span class="font-mono text-[11px] text-[#71717A]">Durasi (menit, 0=∞)</span>
             <input
               v-model="banForm.durationMinutes"

@@ -49,9 +49,11 @@ type Engine struct {
 	combos     *ComboCoordinator
 	usageHub   *telemetry.UsageHub
 	logBuf     *telemetry.LogBuffer
-	httpClient *http.Client
-	quotaCache *quotaCacheStore
-	proxyRR    atomic.Uint64
+	httpClient     *http.Client
+	quotaCache     *quotaCacheStore
+	proxyHarvester *proxyHarvesterEngine
+	proxyScanner   *proxyAutoScanner
+	proxyRR        atomic.Uint64
 }
 
 func NewEngine(
@@ -80,8 +82,10 @@ func NewEngine(
 		combos:     NewComboCoordinator(),
 		usageHub:   usageHub,
 		logBuf:     logBuf,
-		httpClient: httpClient,
-		quotaCache: newQuotaCacheStore(),
+		httpClient:     httpClient,
+		quotaCache:     newQuotaCacheStore(),
+		proxyHarvester: newProxyHarvesterEngine(),
+		proxyScanner:   newProxyAutoScanner(),
 	}
 }
 

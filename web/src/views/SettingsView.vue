@@ -317,17 +317,19 @@ onMounted(() => {
         </div>
 
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <label class="space-y-1">
-            <span class="font-mono text-[11px] text-[#A1A1AA]">Account Selection Strategy</span>
+          <label class="block space-y-1.5">
+            <span class="block font-mono text-[11px] text-[#A1A1AA]">Account Selection Strategy</span>
             <AppSelect
+              full-width
               :model-value="settings.accountStrategy"
               :options="ACCOUNT_STRATEGY_OPTIONS"
               @update:model-value="(val: string) => patchSettings({ accountStrategy: val })"
             />
           </label>
-          <label class="space-y-1">
-            <span class="font-mono text-[11px] text-[#A1A1AA]">Combo Default Strategy</span>
+          <label class="block space-y-1.5">
+            <span class="block font-mono text-[11px] text-[#A1A1AA]">Combo Default Strategy</span>
             <AppSelect
+              full-width
               :model-value="settings.comboStrategy"
               :options="COMBO_STRATEGY_OPTIONS"
               @update:model-value="(val: string) => patchSettings({ comboStrategy: val })"
@@ -513,18 +515,18 @@ onMounted(() => {
           </label>
         </div>
 
-        <form class="flex gap-2 border-t border-[#1E1E22] pt-3" @submit.prevent="addProxyPool">
+        <form class="flex flex-col sm:flex-row gap-2 border-t border-[#1E1E22] pt-3" @submit.prevent="addProxyPool">
           <input
             v-model="newPool.name"
             type="text"
             placeholder="Nama pool..."
-            class="h-8 w-36 rounded-[6px] border border-[#27272A] bg-[#0B0B0E] px-2.5 text-[12px] text-[#FAFAFA]"
+            class="h-8 w-full sm:w-36 rounded-[6px] border border-[#27272A] bg-[#0B0B0E] px-2.5 text-[12px] text-[#FAFAFA]"
           />
           <input
             v-model="newPool.url"
             type="text"
             placeholder="http://proxy.example:8080"
-            class="h-8 flex-1 rounded-[6px] border border-[#27272A] bg-[#0B0B0E] px-2.5 font-mono text-[12px] text-[#FAFAFA]"
+            class="h-8 w-full sm:flex-1 rounded-[6px] border border-[#27272A] bg-[#0B0B0E] px-2.5 font-mono text-[12px] text-[#FAFAFA]"
           />
           <button
             type="submit"

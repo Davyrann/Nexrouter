@@ -287,7 +287,7 @@ onMounted(() => {
           />
         </div>
 
-        <div class="flex items-center rounded-[6px] border border-[#27272A] bg-[#111114] p-0.5 font-mono text-[11px]">
+        <div class="flex flex-wrap items-center max-w-full rounded-[6px] border border-[#27272A] bg-[#111114] p-0.5 font-mono text-[11px]">
           <button
             v-for="f in [
               { id: 'all', label: 'Semua Target' },

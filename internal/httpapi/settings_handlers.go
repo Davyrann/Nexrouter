@@ -278,18 +278,46 @@ func (s *Server) handleListSecurityEvents(w http.ResponseWriter, r *http.Request
 
 // --- Proxy Pools ---
 
-func proxyPoolToDTO(p storage.ProxyPool) map[string]any {
+func proxyPoolToDTO(p storage.ProxyPool, boundCount int) map[string]any {
+	src := p.Source
+	if src == "" {
+		src = "manual"
+	}
 	return map[string]any{
 		"id":            p.ID,
 		"name":          p.Name,
 		"url":           p.URL,
+		"proxyUrl":      p.URL,
 		"protocol":      p.Protocol,
+		"type":          p.Protocol,
+		"source":        src,
+		"noProxy":       p.NoProxy,
+		"strictProxy":   p.StrictProxy,
+		"egressIp":      p.EgressIP,
+		"loc":           p.Location,
 		"isActive":      p.IsActive,
 		"lastLatencyMs": p.LatencyMs,
 		"lastStatus":    p.TestStatus,
+		"testStatus":    p.TestStatus,
 		"lastError":     p.LastError,
+		"lastTestedAt":  p.LastTestedAt,
+		"boundCount":    boundCount,
 		"createdAt":     p.CreatedAt,
 	}
+}
+
+func (s *Server) boundProxyCounts() map[string]int {
+	counts := make(map[string]int)
+	conns, err := s.db.ListProviderConnections("", false)
+	if err != nil {
+		return counts
+	}
+	for _, c := range conns {
+		if id := strings.TrimSpace(c.ProxyPoolID); id != "" {
+			counts[id]++
+		}
+	}
+	return counts
 }
 
 func (s *Server) handleListProxyPools(w http.ResponseWriter, r *http.Request) {
@@ -298,28 +326,39 @@ func (s *Server) handleListProxyPools(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, err.Error(), "db_error")
 		return
 	}
+	bound := s.boundProxyCounts()
 	out := make([]map[string]any, 0, len(pools))
 	for _, p := range pools {
-		out = append(out, proxyPoolToDTO(p))
+		out = append(out, proxyPoolToDTO(p, bound[p.ID]))
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
-		"proxies": out,
-		"pools":   out,
+		"proxies":    out,
+		"pools":      out,
+		"proxyPools": out,
 	})
 }
 
 func (s *Server) handleCreateProxyPool(w http.ResponseWriter, r *http.Request) {
 	var body struct {
-		Name     string `json:"name"`
-		URL      string `json:"url"`
-		Protocol string `json:"protocol"`
-		IsActive *bool  `json:"isActive"`
+		Name        string `json:"name"`
+		URL         string `json:"url"`
+		ProxyURL    string `json:"proxyUrl"`
+		Protocol    string `json:"protocol"`
+		Type        string `json:"type"`
+		Source      string `json:"source"`
+		NoProxy     string `json:"noProxy"`
+		StrictProxy bool   `json:"strictProxy"`
+		IsActive    *bool  `json:"isActive"`
 	}
 	if err := decodeJSON(r, &body); err != nil {
 		writeError(w, http.StatusBadRequest, "Invalid JSON body", "bad_request")
 		return
 	}
-	if strings.TrimSpace(body.Name) == "" || strings.TrimSpace(body.URL) == "" {
+	targetURL := strings.TrimSpace(body.URL)
+	if targetURL == "" {
+		targetURL = strings.TrimSpace(body.ProxyURL)
+	}
+	if strings.TrimSpace(body.Name) == "" || targetURL == "" {
 		writeError(w, http.StatusBadRequest, "name and url are required", "bad_request")
 		return
 	}
@@ -327,18 +366,25 @@ func (s *Server) handleCreateProxyPool(w http.ResponseWriter, r *http.Request) {
 	if body.IsActive != nil {
 		active = *body.IsActive
 	}
+	proto := strings.TrimSpace(body.Protocol)
+	if proto == "" {
+		proto = strings.TrimSpace(body.Type)
+	}
 	created, err := s.db.CreateProxyPool(storage.ProxyPool{
-		Name:     strings.TrimSpace(body.Name),
-		URL:      strings.TrimSpace(body.URL),
-		Protocol: strings.TrimSpace(body.Protocol),
-		IsActive: active,
+		Name:        strings.TrimSpace(body.Name),
+		URL:         targetURL,
+		Protocol:    proto,
+		Source:      strings.TrimSpace(body.Source),
+		NoProxy:     strings.TrimSpace(body.NoProxy),
+		StrictProxy: body.StrictProxy,
+		IsActive:    active,
 	})
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, err.Error(), "db_error")
 		return
 	}
-	dto := proxyPoolToDTO(created)
-	writeJSON(w, http.StatusCreated, map[string]any{"proxy": dto, "pool": dto})
+	dto := proxyPoolToDTO(created, 0)
+	writeJSON(w, http.StatusCreated, map[string]any{"proxy": dto, "pool": dto, "proxyPool": dto})
 }
 
 func (s *Server) handleUpdateProxyPool(w http.ResponseWriter, r *http.Request) {
@@ -353,10 +399,14 @@ func (s *Server) handleUpdateProxyPool(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var body struct {
-		Name     *string `json:"name"`
-		URL      *string `json:"url"`
-		Protocol *string `json:"protocol"`
-		IsActive *bool   `json:"isActive"`
+		Name        *string `json:"name"`
+		URL         *string `json:"url"`
+		ProxyURL    *string `json:"proxyUrl"`
+		Protocol    *string `json:"protocol"`
+		Type        *string `json:"type"`
+		NoProxy     *string `json:"noProxy"`
+		StrictProxy *bool   `json:"strictProxy"`
+		IsActive    *bool   `json:"isActive"`
 	}
 	if err := decodeJSON(r, &body); err != nil {
 		writeError(w, http.StatusBadRequest, "Invalid JSON body", "bad_request")
@@ -367,9 +417,19 @@ func (s *Server) handleUpdateProxyPool(w http.ResponseWriter, r *http.Request) {
 	}
 	if body.URL != nil {
 		cur.URL = strings.TrimSpace(*body.URL)
+	} else if body.ProxyURL != nil {
+		cur.URL = strings.TrimSpace(*body.ProxyURL)
 	}
 	if body.Protocol != nil {
 		cur.Protocol = strings.TrimSpace(*body.Protocol)
+	} else if body.Type != nil {
+		cur.Protocol = strings.TrimSpace(*body.Type)
+	}
+	if body.NoProxy != nil {
+		cur.NoProxy = strings.TrimSpace(*body.NoProxy)
+	}
+	if body.StrictProxy != nil {
+		cur.StrictProxy = *body.StrictProxy
 	}
 	if body.IsActive != nil {
 		cur.IsActive = *body.IsActive
@@ -379,8 +439,9 @@ func (s *Server) handleUpdateProxyPool(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, err.Error(), "db_error")
 		return
 	}
-	dto := proxyPoolToDTO(updated)
-	writeJSON(w, http.StatusOK, map[string]any{"proxy": dto, "pool": dto})
+	bound := s.boundProxyCounts()
+	dto := proxyPoolToDTO(updated, bound[updated.ID])
+	writeJSON(w, http.StatusOK, map[string]any{"proxy": dto, "pool": dto, "proxyPool": dto})
 }
 
 func (s *Server) handleDeleteProxyPool(w http.ResponseWriter, r *http.Request) {

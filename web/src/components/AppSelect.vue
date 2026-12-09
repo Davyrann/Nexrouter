@@ -160,7 +160,7 @@ onUnmounted(() => {
     :disabled="props.disabled"
     :class="[
       'inline-flex h-9 items-center justify-between gap-2.5 rounded-[6px] border px-3 text-left text-[13px] transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#71717A] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed',
-      props.fullWidth ? 'w-full' : 'min-w-[155px]',
+      props.fullWidth ? 'w-full' : 'min-w-[120px] sm:min-w-[155px] max-w-full',
       open
         ? 'border-[#71717A]'
         : 'border-[#27272A] hover:border-[#3F3F46]',

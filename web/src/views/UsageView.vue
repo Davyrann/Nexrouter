@@ -450,7 +450,7 @@ function formatJSON(val: unknown): string {
   <div class="mx-auto w-full max-w-6xl space-y-5">
     <!-- Top Control Bar: Tabs (Left) + Time Range Selector (Right) -->
     <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-      <div class="inline-flex items-center gap-1 overflow-x-auto rounded-[8px] border border-[#27272A] bg-[#111114] p-1 text-[12px]">
+      <div class="inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-[8px] border border-[#27272A] bg-[#111114] p-1 text-[12px]">
         <button
           v-for="tab in TABS"
           :key="tab.id"
@@ -605,7 +605,7 @@ function formatJSON(val: unknown): string {
         </div>
 
         <!-- Right: Recent Requests Feed -->
-        <aside class="xl:col-span-4 flex h-[430px] flex-col overflow-hidden rounded-[8px] border border-[#27272A] bg-[#111114]">
+        <aside class="xl:col-span-4 flex h-[360px] sm:h-[430px] flex-col overflow-hidden rounded-[8px] border border-[#27272A] bg-[#111114]">
           <div class="flex items-center justify-between border-b border-[#1E1E22] px-4 py-3">
             <h2 class="font-mono text-[11px] font-semibold uppercase tracking-[0.06em] text-[#A1A1AA]">
               Recent Requests

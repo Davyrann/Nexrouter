@@ -257,18 +257,24 @@ type ProviderNode struct {
 	UpdatedAt string   `json:"updatedAt"`
 }
 
-// ProxyPool represents an outbound HTTP/SOCKS5 proxy entry.
+// ProxyPool represents an outbound HTTP/SOCKS5 or serverless relay proxy entry.
 type ProxyPool struct {
-	ID         string `json:"id"`
-	Name       string `json:"name"`
-	URL        string `json:"url"`
-	Protocol   string `json:"protocol,omitempty"`
-	IsActive   bool   `json:"isActive"`
-	TestStatus string `json:"testStatus"`
-	LatencyMs  int64  `json:"latencyMs"`
-	LastError  string `json:"lastError,omitempty"`
-	CreatedAt  string `json:"createdAt"`
-	UpdatedAt  string `json:"updatedAt"`
+	ID           string `json:"id"`
+	Name         string `json:"name"`
+	URL          string `json:"url"`
+	Protocol     string `json:"protocol,omitempty"`
+	Source       string `json:"source,omitempty"` // manual | harvested | relay
+	NoProxy      string `json:"noProxy,omitempty"`
+	StrictProxy  bool   `json:"strictProxy,omitempty"`
+	EgressIP     string `json:"egressIp,omitempty"`
+	Location     string `json:"loc,omitempty"`
+	IsActive     bool   `json:"isActive"`
+	TestStatus   string `json:"testStatus"`
+	LatencyMs    int64  `json:"latencyMs"`
+	LastError    string `json:"lastError,omitempty"`
+	LastTestedAt string `json:"lastTestedAt,omitempty"`
+	CreatedAt    string `json:"createdAt"`
+	UpdatedAt    string `json:"updatedAt"`
 }
 
 // Permissions holds the 8-flag RBAC permission set for API-key dashboard sessions.

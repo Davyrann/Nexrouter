@@ -10,6 +10,7 @@ import {
   GitBranch,
   Globe,
   Mic,
+  Network,
   Paintbrush,
   PiggyBank,
   Plug,
@@ -20,7 +21,7 @@ import {
   Terminal,
 } from "@lucide/vue";
 
-export type NavGroup = "Routing" | "Operations" | "Media Engines" | "Extension";
+export type NavGroup = "Routing" | "Operations" | "Media Engines" | "System";
 
 export interface NavItem {
   id: string;
@@ -33,7 +34,7 @@ export interface NavItem {
   endpoints: string[];
 }
 
-export const NAV_GROUPS: NavGroup[] = ["Routing", "Operations", "Media Engines", "Extension"];
+export const NAV_GROUPS: NavGroup[] = ["Routing", "Operations", "Media Engines", "System"];
 
 export const NAV_ITEMS: NavItem[] = [
   {
@@ -233,11 +234,26 @@ export const NAV_ITEMS: NavItem[] = [
     endpoints: ["POST /v1/web/fetch", "POST /v1/web/search"],
   },
   {
+    id: "proxy-pools",
+    name: "proxy-pools",
+    label: "Proxy Pools",
+    path: "/proxy-pools",
+    group: "System",
+    icon: Network,
+    description: "Kelola proxy manual, deploy serverless relay (Cloudflare/Vercel/Deno/Netlify), auto-harvester, dan scanner.",
+    endpoints: [
+      "GET /api/proxy-pools",
+      "POST /api/proxy-pools/harvest",
+      "POST /api/proxy-pools/auto-scan",
+      "POST /api/proxy-pools/cloudflare-deploy",
+    ],
+  },
+  {
     id: "settings",
     name: "settings",
     label: "Settings",
     path: "/settings",
-    group: "Extension",
+    group: "System",
     icon: Settings,
     description: "Pengaturan inti gateway, riwayat konfigurasi, rollback, keamanan IP, dan backup SQLite.",
     endpoints: [
@@ -253,7 +269,7 @@ export const NAV_ITEMS: NavItem[] = [
     name: "console-log",
     label: "Console log",
     path: "/console-log",
-    group: "Extension",
+    group: "System",
     icon: Terminal,
     description: "Lihat buffer log konsol gateway dan aliran log translator secara langsung melalui SSE.",
     endpoints: [

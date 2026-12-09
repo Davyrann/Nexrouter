@@ -648,7 +648,7 @@ useLiveTopics(["providers", "reconnect"], (topic) => {
         }"
       >
         <!-- Card Header -->
-        <div class="flex items-start justify-between gap-3">
+        <div class="flex flex-col gap-2.5 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
           <div class="flex items-center gap-3 min-w-0">
             <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-[7px] border border-[#27272A] bg-[#0B0B0E]">
               <ProviderIcon

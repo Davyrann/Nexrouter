@@ -60,13 +60,13 @@ func (e *Engine) resolveProxyURL(conn *storage.ProviderConnection, settings stor
 		}
 		if strings.TrimSpace(conn.ProxyPoolID) != "" && e.db != nil {
 			if pool, err := e.db.GetProxyPool(conn.ProxyPoolID); err == nil && pool != nil && pool.IsActive && strings.TrimSpace(pool.URL) != "" {
-				return strings.TrimSpace(pool.URL), noProxy
+				return formatPoolProxyURL(*pool), mergeNoProxy(noProxy, pool.NoProxy)
 			}
 		}
 		if strat, ok := settings.ProviderStrategies[conn.Provider]; ok && e.db != nil {
 			if strings.TrimSpace(strat.ProxyPoolID) != "" {
 				if pool, err := e.db.GetProxyPool(strat.ProxyPoolID); err == nil && pool != nil && pool.IsActive && strings.TrimSpace(pool.URL) != "" {
-					return strings.TrimSpace(pool.URL), noProxy
+					return formatPoolProxyURL(*pool), mergeNoProxy(noProxy, pool.NoProxy)
 				}
 			}
 			rot := strings.ToLower(strings.TrimSpace(strat.RotateStrategy))
@@ -80,7 +80,7 @@ func (e *Engine) resolveProxyURL(conn *storage.ProviderConnection, settings stor
 						chosen = pools[int(idx%uint64(len(pools)))]
 					}
 					if strings.TrimSpace(chosen.URL) != "" {
-						return strings.TrimSpace(chosen.URL), noProxy
+						return formatPoolProxyURL(chosen), mergeNoProxy(noProxy, chosen.NoProxy)
 					}
 				}
 			}
@@ -104,8 +104,21 @@ func buildHTTPClient(proxyRaw, noProxy string, timeout time.Duration) (*http.Cli
 		ResponseHeaderTimeout: 0, // Allow slow TTFT / reasoning models
 	}
 
-	if strings.TrimSpace(proxyRaw) != "" {
-		u, err := url.Parse(strings.TrimSpace(proxyRaw))
+	var rt http.RoundTripper = transport
+	trimmedProxy := strings.TrimSpace(proxyRaw)
+	if strings.HasPrefix(trimmedProxy, "relay+") {
+		relayTargetStr := strings.TrimPrefix(trimmedProxy, "relay+")
+		relayURL, err := url.Parse(relayTargetStr)
+		if err != nil {
+			return nil, fmt.Errorf("invalid relay url: %w", err)
+		}
+		rt = &relayRoundTripper{
+			base:     transport,
+			relayURL: relayURL,
+			noProxy:  noProxy,
+		}
+	} else if trimmedProxy != "" {
+		u, err := url.Parse(trimmedProxy)
 		if err != nil {
 			return nil, fmt.Errorf("invalid proxy url: %w", err)
 		}
@@ -138,9 +151,51 @@ func buildHTTPClient(proxyRaw, noProxy string, timeout time.Duration) (*http.Cli
 	}
 
 	return &http.Client{
-		Transport: transport,
+		Transport: rt,
 		Timeout:   timeout,
 	}, nil
+}
+
+func formatPoolProxyURL(pool storage.ProxyPool) string {
+	u := strings.TrimSpace(pool.URL)
+	if IsRelayProtocol(pool.Protocol) && !strings.HasPrefix(u, "relay+") {
+		return "relay+" + u
+	}
+	return u
+}
+
+func mergeNoProxy(a, b string) string {
+	a = strings.TrimSpace(a)
+	b = strings.TrimSpace(b)
+	if a == "" {
+		return b
+	}
+	if b == "" {
+		return a
+	}
+	return a + "," + b
+}
+
+type relayRoundTripper struct {
+	base     http.RoundTripper
+	relayURL *url.URL
+	noProxy  string
+}
+
+func (r *relayRoundTripper) RoundTrip(req *http.Request) (*http.Response, error) {
+	if matchesNoProxy(req.URL.Host, r.noProxy) {
+		return r.base.RoundTrip(req)
+	}
+	cloned := req.Clone(req.Context())
+	cloned.Header.Set("x-relay-target", req.URL.Scheme+"://"+req.URL.Host)
+	p := req.URL.RequestURI()
+	if p == "" {
+		p = "/"
+	}
+	cloned.Header.Set("x-relay-path", p)
+	cloned.URL = r.relayURL
+	cloned.Host = r.relayURL.Host
+	return r.base.RoundTrip(cloned)
 }
 
 func matchesNoProxy(hostPort, noProxyCSV string) bool {
@@ -657,48 +712,4 @@ func (e *Engine) TestProviderConnection(ctx context.Context, conn storage.Provid
 	}
 }
 
-// TestProxyPool verifies a proxy pool entry via HTTP/SOCKS5 GET to a target URL.
-func (e *Engine) TestProxyPool(ctx context.Context, pool storage.ProxyPool, targetURL string) ProxyTestResult {
-	if strings.TrimSpace(targetURL) == "" {
-		targetURL = "https://api.openai.com/v1/models"
-	}
-	client, err := buildHTTPClient(pool.URL, "", 8*time.Second)
-	if err != nil {
-		return ProxyTestResult{OK: false, Message: err.Error()}
-	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, targetURL, nil)
-	if err != nil {
-		return ProxyTestResult{OK: false, Message: err.Error()}
-	}
-
-	start := time.Now()
-	resp, err := client.Do(req)
-	latency := time.Since(start).Milliseconds()
-	if err != nil {
-		pool.TestStatus = "error"
-		pool.LatencyMs = latency
-		pool.LastError = err.Error()
-		_, _ = e.db.UpdateProxyPool(pool)
-		return ProxyTestResult{OK: false, LatencyMs: latency, Message: err.Error()}
-	}
-	defer resp.Body.Close()
-	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 4096))
-
-	// Any HTTP response (even 401 from OpenAI without a key) proves the proxy tunnel works.
-	ok := resp.StatusCode > 0 && resp.StatusCode < 500
-	if ok {
-		pool.TestStatus = "active"
-		pool.LastError = ""
-	} else {
-		pool.TestStatus = "error"
-		pool.LastError = fmt.Sprintf("HTTP %d", resp.StatusCode)
-	}
-	pool.LatencyMs = latency
-	_, _ = e.db.UpdateProxyPool(pool)
-
-	return ProxyTestResult{
-		OK:        ok,
-		LatencyMs: latency,
-		Message:   fmt.Sprintf("Tunnel reachable (HTTP %d)", resp.StatusCode),
-	}
-}
+// TestProxyPool moved to proxy_tools.go to support both HTTP/SOCKS5 tunnels and serverless relays.
