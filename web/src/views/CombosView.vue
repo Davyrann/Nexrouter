@@ -527,10 +527,12 @@ async function deleteCombo() {
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div class="min-w-0 space-y-1.5">
             <div class="flex flex-wrap items-center gap-2">
-              <span class="h-1.5 w-1.5 rounded-full bg-[#22C55E]" />
               <h2 class="font-mono text-[15px] font-semibold text-[#FAFAFA] truncate">
                 {{ combo.name }}
               </h2>
+              <span class="cs-ambient-ok inline-flex h-5 items-center rounded-[4px] px-1.5 font-mono text-[10px]">
+                active
+              </span>
               <button
                 type="button"
                 class="inline-flex h-6 items-center gap-1 rounded-[4px] border border-[#27272A] bg-[#09090B] px-2 font-mono text-[10px] text-[#A1A1AA] hover:border-[#3F3F46] hover:text-[#FAFAFA] cursor-pointer"
@@ -779,14 +781,11 @@ async function deleteCombo() {
                 {{ form.strategy === "fusion" ? "parallel panel" : "top -> bottom" }}
               </span>
               <span
-                class="ml-2 inline-flex items-center gap-1 rounded-[4px] border border-[#27272A] bg-[#111114] px-1.5 py-0.5 font-mono text-[10px] text-[#A1A1AA] tabular-nums"
+                :class="[
+                  'ml-2 inline-flex items-center rounded-[4px] px-2 py-0.5 font-mono text-[10px] tabular-nums',
+                  connectableProviderCount > 0 ? 'cs-ambient-ok' : 'cs-ambient-idle',
+                ]"
               >
-                <span
-                  :class="[
-                    'h-1.5 w-1.5 rounded-full',
-                    connectableProviderCount > 0 ? 'bg-[#22C55E]' : 'bg-[#71717A]',
-                  ]"
-                />
                 {{ connectableProviderCount }} provider siap
               </span>
             </div>

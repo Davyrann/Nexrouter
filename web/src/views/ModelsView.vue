@@ -683,12 +683,6 @@ async function deleteStudioModel() {
         >
           <div class="min-w-0 space-y-1">
             <div class="flex flex-wrap items-center gap-2">
-              <span
-                :class="[
-                  'h-1.5 w-1.5 shrink-0 rounded-full',
-                  m.disabled ? 'bg-[#52525B]' : 'bg-[#22C55E]',
-                ]"
-              />
               <code
                 :class="[
                   'font-mono text-[13px] font-semibold truncate',
@@ -697,6 +691,14 @@ async function deleteStudioModel() {
               >
                 {{ m.id }}
               </code>
+              <span
+                :class="[
+                  'inline-flex h-5 shrink-0 items-center rounded-[4px] px-1.5 font-mono text-[10px]',
+                  m.disabled ? 'cs-ambient-idle' : 'cs-ambient-ok',
+                ]"
+              >
+                {{ m.disabled ? "disabled" : "active" }}
+              </span>
               <button
                 type="button"
                 class="inline-flex h-6 items-center gap-1 rounded-[4px] border border-[#27272A] bg-[#09090B] px-1.5 font-mono text-[10px] text-[#71717A] hover:border-[#3F3F46] hover:text-[#FAFAFA] cursor-pointer"
@@ -880,13 +882,15 @@ async function deleteStudioModel() {
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div class="min-w-0 space-y-1">
               <div class="flex flex-wrap items-center gap-2">
+                <h3 class="font-mono text-[14px] font-semibold text-[#FAFAFA] truncate">{{ s.name }}</h3>
                 <span
                   :class="[
-                    'h-1.5 w-1.5 rounded-full',
-                    s.isActive ? 'bg-[#22C55E]' : 'bg-[#52525B]',
+                    'inline-flex h-5 shrink-0 items-center rounded-[4px] px-1.5 font-mono text-[10px]',
+                    s.isActive ? 'cs-ambient-ok' : 'cs-ambient-idle',
                   ]"
-                />
-                <h3 class="font-mono text-[14px] font-semibold text-[#FAFAFA] truncate">{{ s.name }}</h3>
+                >
+                  {{ s.isActive ? "active" : "paused" }}
+                </span>
                 <button
                   type="button"
                   class="inline-flex h-6 items-center gap-1 rounded-[4px] border border-[#27272A] bg-[#09090B] px-2 font-mono text-[10px] text-[#A1A1AA] hover:text-[#FAFAFA] cursor-pointer"

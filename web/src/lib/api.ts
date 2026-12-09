@@ -66,9 +66,26 @@ export interface GatewaySettings {
   stickyRoundRobinLimit: number;
   comboStrategy: string;
   comboStickyRoundRobinLimit: number;
+  autoPruneDeadConnections?: boolean;
+  autoPruneExpiredKeys?: boolean;
   cacheAffinityEnabled: boolean;
+  rtkEnabled?: boolean;
+  contextPruningEnabled?: boolean;
+  maxMessagesLimit?: number;
+  contextPruningLevel?: string;
+  semanticCacheEnabled?: boolean;
+  semanticCacheTtlSec?: number;
+  semanticCacheMaxEntries?: number;
+  cavemanEnabled?: boolean;
+  cavemanLevel?: string;
+  ponytailEnabled?: boolean;
+  ponytailLevel?: string;
+  guardrailsEnabled?: boolean;
+  toolCallFallback?: boolean;
   outboundProxy: string;
   outboundNoProxy: string;
+  enableObservability?: boolean;
+  observabilityMaxRecords?: number;
   providerStrategies?: Record<string, ProviderStrategyCfg>;
   providerOverrides?: Record<string, ProviderOverrideCfg>;
 }
@@ -213,4 +230,200 @@ export interface StudioModelDTO {
 export interface ModelOverrideDTO {
   targetModel?: string;
   systemPrompt?: string;
+}
+
+export interface UsageTotalsDTO {
+  requests: number;
+  promptTokens: number;
+  completionTokens: number;
+  cachedTokens: number;
+  totalTokens: number;
+  cost: number;
+  errors: number;
+  avgLatencyMs: number;
+}
+
+export interface UsageBreakdownRowDTO {
+  key: string;
+  label: string;
+  requests: number;
+  promptTokens: number;
+  completionTokens: number;
+  cachedTokens: number;
+  totalTokens: number;
+  cost: number;
+  errors: number;
+}
+
+export interface UsageDailyPointDTO {
+  date: string;
+  requests: number;
+  totalTokens: number;
+  promptTokens: number;
+  completionTokens: number;
+  cost: number;
+}
+
+export interface UsageActiveRequestDTO {
+  id: string;
+  model: string;
+  provider: string;
+  account: string;
+  count: number;
+  startedAt: string;
+  status: string;
+}
+
+export interface UsageRecentRequestDTO {
+  id: string;
+  timestamp: string;
+  provider: string;
+  model: string;
+  apiKeyName: string;
+  status: number;
+  promptTokens: number;
+  completionTokens: number;
+  cachedTokens: number;
+  totalTokens: number;
+  cost: number;
+  latencyMs: number;
+}
+
+export interface UsageTokenSavingsDTO {
+  enabled?: boolean;
+  entries?: number;
+  maxEntries?: number;
+  ttlSec?: number;
+  hits?: number;
+  exactHits?: number;
+  semanticHits?: number;
+  misses?: number;
+  cacheHits?: number;
+  cacheMisses?: number;
+  savedPromptTokens?: number;
+  rtkSavedTokens?: number;
+  pruningSavedTokens?: number;
+}
+
+export interface UsageStatsResponseDTO {
+  period: string;
+  totals: UsageTotalsDTO;
+  byProvider: UsageBreakdownRowDTO[];
+  byModel: UsageBreakdownRowDTO[];
+  byApiKey: UsageBreakdownRowDTO[];
+  byDay: UsageDailyPointDTO[];
+  activeRequests: UsageActiveRequestDTO[];
+  recentRequests: UsageRecentRequestDTO[];
+  tokenSavings: UsageTokenSavingsDTO;
+}
+
+export interface RequestDetailSummaryDTO {
+  id: string;
+  timestamp: string;
+  status: number;
+  method: string;
+  provider: string;
+  model: string;
+  requestedModel?: string;
+  connectionId?: string;
+  latencyMs: number;
+  ttftMs: number;
+  promptTokens: number;
+  completionTokens: number;
+  totalTokens: number;
+  cost: number;
+  error?: string;
+}
+
+export interface RequestDetailFullDTO extends RequestDetailSummaryDTO {
+  path?: string;
+  apiKeyName?: string;
+  stream?: boolean;
+  sourceFormat?: string;
+  targetFormat?: string;
+  routeTrace?: string[];
+  requestBody?: unknown;
+  responseBody?: unknown;
+  providerRequest?: unknown;
+  responseText?: string;
+  thinking?: string;
+}
+
+export interface QuotaWindowDTO {
+  id: string;
+  label: string;
+  used: number;
+  limit: number;
+  remaining: number;
+  remainingPercent: number;
+  unlimited?: boolean;
+  unit?: string;
+  resetAt?: string;
+}
+
+export interface ProviderQuotaAccountDTO {
+  connectionId: string;
+  provider: string;
+  providerName: string;
+  name: string;
+  email?: string;
+  authType: string;
+  isActive: boolean;
+  testStatus: string;
+  plan?: string;
+  fetchedAt: string;
+  cached?: boolean;
+  error?: string;
+  quotas: QuotaWindowDTO[];
+}
+
+export interface SupportedQuotaProviderDTO {
+  id: string;
+  name: string;
+}
+
+export interface TeamDTO {
+  id: string;
+  name: string;
+  keyMasked: string;
+  apiKeyMasked?: string;
+  dailyBudgetUsd: number;
+  monthlyBudgetUsd: number;
+  dailySpendLimitUsd?: number;
+  monthlySpendLimitUsd?: number;
+  dailyLimit: number;
+  monthlyLimit: number;
+  dailySpentUsd?: number;
+  monthlySpentUsd?: number;
+  rpmLimit: number;
+  allowedModels: string[];
+  allowedProviders: string[];
+  isActive: boolean;
+  enabled: boolean;
+  description?: string;
+  createdAt: string;
+}
+
+export interface CustomPluginConfigDTO {
+  enabled: boolean;
+  models: string[];
+  level?: string;
+}
+
+export type CustomPluginsMapDTO = Record<string, CustomPluginConfigDTO>;
+
+export interface ModelBypassRuleDTO {
+  id: string;
+  name: string;
+  description?: string;
+  enabled: boolean;
+  targetType: "all" | "models" | "keys";
+  targetModels: string[];
+  targetKeys: string[];
+  position: "system_dual" | "system_append" | "system_prepend";
+  normalizeTriggers: boolean;
+  content: string;
+  priority: number;
+  createdAt?: string;
+  updatedAt?: string;
 }

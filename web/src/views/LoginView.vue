@@ -103,9 +103,8 @@ async function handleSubmit() {
                 <Terminal class="h-3.5 w-3.5 text-[#A1A1AA]" />
                 <span>nexroute --serve</span>
               </span>
-              <span class="inline-flex items-center gap-1.5">
-                <span class="h-1.5 w-1.5 rounded-full bg-[#22C55E]" />
-                <span>ready</span>
+              <span class="cs-ambient-ok inline-flex items-center rounded-[4px] px-2 py-0.5 text-[10px] font-medium">
+                ready
               </span>
             </div>
             <div class="space-y-1 text-[#A1A1AA]">

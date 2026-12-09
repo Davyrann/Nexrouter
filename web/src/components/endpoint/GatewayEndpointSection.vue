@@ -103,27 +103,22 @@ async function copyText(text: string, id: string) {
 
         <!-- Real Health Badge -->
         <span
-          class="inline-flex h-6 items-center gap-1.5 rounded-[5px] border border-[#27272A] bg-[#18181B] px-2 text-[11px] font-mono font-medium text-[#D4D4D8]"
+          :class="[
+            'inline-flex h-6 items-center rounded-[5px] px-2 text-[11px] font-mono font-medium transition-[border-color,box-shadow,color] duration-200',
+            gatewayHealth?.online.value === true
+              ? 'cs-ambient-ok'
+              : gatewayHealth?.online.value === false
+                ? 'cs-ambient-err'
+                : 'cs-ambient-idle',
+          ]"
         >
-          <span
-            :class="[
-              'h-1.5 w-1.5 rounded-full',
-              gatewayHealth?.online.value === true
-                ? 'bg-[#22C55E]'
-                : gatewayHealth?.online.value === false
-                  ? 'bg-[#EF4444]'
-                  : 'bg-[#71717A]',
-            ]"
-          />
-          <span>
-            {{
-              gatewayHealth?.online.value === true
-                ? "200 OK"
-                : gatewayHealth?.online.value === false
-                  ? "OFFLINE"
-                  : "CHECKING"
-            }}
-          </span>
+          {{
+            gatewayHealth?.online.value === true
+              ? "200 OK"
+              : gatewayHealth?.online.value === false
+                ? "OFFLINE"
+                : "CHECKING"
+          }}
         </span>
       </div>
 

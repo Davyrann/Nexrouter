@@ -62,6 +62,8 @@ func (s *Server) teamToDTO(t storage.Team) map[string]any {
 		"monthlyBudgetUsd":     t.MonthlySpendLimitUSD,
 		"dailySpendLimitUsd":   t.DailySpendLimitUSD,
 		"monthlySpendLimitUsd": t.MonthlySpendLimitUSD,
+		"dailyLimit":           t.DailyLimit,
+		"monthlyLimit":         t.MonthlyLimit,
 		"dailySpentUsd":        daySpent,
 		"monthlySpentUsd":      monthSpent,
 		"rpmLimit":             t.RPMLimit,
@@ -494,6 +496,8 @@ func (s *Server) handleCreateTeam(w http.ResponseWriter, r *http.Request) {
 		MonthlyBudgetUSD     *float64 `json:"monthlyBudgetUsd"`
 		DailySpendLimitUSD   *float64 `json:"dailySpendLimitUsd"`
 		MonthlySpendLimitUSD *float64 `json:"monthlySpendLimitUsd"`
+		DailyLimit           int64    `json:"dailyLimit"`
+		MonthlyLimit         int64    `json:"monthlyLimit"`
 		RPMLimit             int      `json:"rpmLimit"`
 		AllowedModels        any      `json:"allowedModels"`
 		AllowedProviders     any      `json:"allowedProviders"`
@@ -531,6 +535,8 @@ func (s *Server) handleCreateTeam(w http.ResponseWriter, r *http.Request) {
 		AllowedModels:        joinCSVOrStar(stringListFromAny(body.AllowedModels)),
 		AllowedProviders:     joinCSVOrStar(stringListFromAny(body.AllowedProviders)),
 		RPMLimit:             body.RPMLimit,
+		DailyLimit:           body.DailyLimit,
+		MonthlyLimit:         body.MonthlyLimit,
 		DailySpendLimitUSD:   dailyCap,
 		MonthlySpendLimitUSD: monthlyCap,
 	})
@@ -566,6 +572,8 @@ func (s *Server) handleUpdateTeam(w http.ResponseWriter, r *http.Request) {
 		MonthlyBudgetUSD     *float64 `json:"monthlyBudgetUsd"`
 		DailySpendLimitUSD   *float64 `json:"dailySpendLimitUsd"`
 		MonthlySpendLimitUSD *float64 `json:"monthlySpendLimitUsd"`
+		DailyLimit           *int64   `json:"dailyLimit"`
+		MonthlyLimit         *int64   `json:"monthlyLimit"`
 		RPMLimit             *int     `json:"rpmLimit"`
 		AllowedModels        any      `json:"allowedModels"`
 		AllowedProviders     any      `json:"allowedProviders"`
@@ -594,6 +602,12 @@ func (s *Server) handleUpdateTeam(w http.ResponseWriter, r *http.Request) {
 	}
 	if patch.RPMLimit != nil {
 		existing.RPMLimit = *patch.RPMLimit
+	}
+	if patch.DailyLimit != nil {
+		existing.DailyLimit = *patch.DailyLimit
+	}
+	if patch.MonthlyLimit != nil {
+		existing.MonthlyLimit = *patch.MonthlyLimit
 	}
 	if patch.AllowedModels != nil {
 		existing.AllowedModels = joinCSVOrStar(stringListFromAny(patch.AllowedModels))

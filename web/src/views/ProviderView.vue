@@ -65,6 +65,7 @@ const connections = ref<ProviderConnectionDTO[]>([]);
 const backendCatalog = ref<CatalogProviderDTO[]>([]);
 const providerNodes = ref<ProviderNodeDTO[]>([]);
 const loading = ref(true);
+const hasLoaded = ref(false);
 const loadError = ref<string | null>(null);
 
 const searchQuery = ref("");
@@ -111,33 +112,49 @@ const allProviders = computed<XrouterProviderMeta[]>(() => {
   return Array.from(byId.values()).filter((p) => !p.hidden);
 });
 
+let inFlightSilentRefresh: Promise<void> | null = null;
+
 async function refreshData(silent: boolean) {
-  if (!silent) {
-    loading.value = true;
-    loadError.value = null;
+  if (silent && inFlightSilentRefresh) {
+    return inFlightSilentRefresh;
   }
-  try {
-    const [provRes, nodesRes] = await Promise.all([
-      apiFetch<{ connections?: ProviderConnectionDTO[]; catalog?: CatalogProviderDTO[] }>("/api/providers"),
-      apiFetch<{ nodes?: ProviderNodeDTO[] }>("/api/provider-nodes"),
-    ]);
-    connections.value = provRes.connections ?? [];
-    backendCatalog.value = provRes.catalog ?? [];
-    providerNodes.value = nodesRes.nodes ?? [];
-    loadError.value = null;
-  } catch (err) {
-    if (!silent) {
-      loadError.value = err instanceof Error ? err.message : "Gagal memuat daftar provider";
+  const run = (async () => {
+    if (!silent && !hasLoaded.value) {
+      loading.value = true;
+      loadError.value = null;
     }
-  } finally {
-    if (!silent) {
-      loading.value = false;
+    try {
+      const [provRes, nodesRes] = await Promise.all([
+        apiFetch<{ connections?: ProviderConnectionDTO[]; catalog?: CatalogProviderDTO[] }>("/api/providers"),
+        apiFetch<{ nodes?: ProviderNodeDTO[] }>("/api/provider-nodes"),
+      ]);
+      connections.value = provRes.connections ?? [];
+      backendCatalog.value = provRes.catalog ?? [];
+      providerNodes.value = nodesRes.nodes ?? [];
+      hasLoaded.value = true;
+      loadError.value = null;
+    } catch (err) {
+      if (!silent || !hasLoaded.value) {
+        loadError.value = err instanceof Error ? err.message : "Gagal memuat daftar provider";
+      }
+    } finally {
+      if (!silent) {
+        loading.value = false;
+      }
     }
+  })();
+
+  if (silent) {
+    inFlightSilentRefresh = run.finally(() => {
+      inFlightSilentRefresh = null;
+    });
+    return inFlightSilentRefresh;
   }
+  return run;
 }
 
 async function fetchData() {
-  await refreshData(false);
+  await refreshData(hasLoaded.value);
 }
 
 function getStatsForProvider(providerId: string): ProviderCardStats {
@@ -295,7 +312,7 @@ async function handleToggleProvider(providerId: string, nextActive: boolean) {
   connections.value = connections.value.map((c) =>
     c.provider === providerId ? { ...c, isActive: nextActive } : c,
   );
-  await Promise.allSettled(
+  const results = await Promise.allSettled(
     targetConns.map((c) =>
       apiFetch(`/api/providers/${encodeURIComponent(c.id)}`, {
         method: "PUT",
@@ -303,14 +320,16 @@ async function handleToggleProvider(providerId: string, nextActive: boolean) {
       }),
     ),
   );
-  await fetchData();
+  if (results.some((r) => r.status === "rejected")) {
+    await refreshData(true);
+  }
 }
 
 async function pruneDead() {
   pruning.value = true;
   try {
     await apiFetch("/api/providers/prune-dead", { method: "POST" });
-    await fetchData();
+    await refreshData(true);
   } catch (err) {
     loadError.value = err instanceof Error ? err.message : "Gagal membersihkan koneksi mati";
   } finally {

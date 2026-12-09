@@ -7,6 +7,7 @@ import {
   ChevronRight,
   Download,
   LogOut,
+  Radio,
   Share,
   Smartphone,
   X,
@@ -243,7 +244,14 @@ onUnmounted(() => {
 
       <!-- Real Gateway Connection State -->
       <div
-        class="flex h-9 items-center gap-3 overflow-hidden rounded-[6px] border border-[#27272A] bg-[#111114] pl-[16px] pr-3 font-mono text-[12px] text-[#D4D4D8]"
+        :class="[
+          'flex h-9 items-center gap-3 overflow-hidden rounded-[6px] pl-[16px] pr-3 font-mono text-[12px] transition-[border-color,box-shadow,color] duration-200',
+          props.backendOnline === true
+            ? 'cs-ambient-ok'
+            : props.backendOnline === false
+              ? 'cs-ambient-err'
+              : 'cs-ambient-idle',
+        ]"
         :title="
           props.backendOnline === true
             ? 'Gateway Online'
@@ -253,16 +261,7 @@ onUnmounted(() => {
         "
       >
         <span class="flex w-4 shrink-0 items-center justify-center">
-          <span
-            :class="[
-              'h-2 w-2 rounded-full',
-              props.backendOnline === true
-                ? 'bg-[#22C55E]'
-                : props.backendOnline === false
-                  ? 'bg-[#EF4444]'
-                  : 'bg-[#71717A]',
-            ]"
-          />
+          <Radio class="h-3.5 w-3.5" />
         </span>
         <span
           :class="[

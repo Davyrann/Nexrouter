@@ -333,6 +333,89 @@ func (d *DB) DeletePromptInjection(id string) error {
 	return d.DeleteKV(ScopePromptInjections, id)
 }
 
+// --- Model Bypass Rules (scope: modelBypass) ---
+
+func (d *DB) ListModelBypassRules() ([]ModelBypassRule, error) {
+	raw, err := d.ListKVScope(ScopeModelBypass)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]ModelBypassRule, 0, len(raw))
+	for _, v := range raw {
+		var r ModelBypassRule
+		if err := json.Unmarshal([]byte(v), &r); err == nil {
+			if r.TargetModels == nil {
+				r.TargetModels = []string{}
+			}
+			if r.TargetKeys == nil {
+				r.TargetKeys = []string{}
+			}
+			out = append(out, r)
+		}
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].Priority != out[j].Priority {
+			return out[i].Priority < out[j].Priority
+		}
+		return out[i].CreatedAt < out[j].CreatedAt
+	})
+	return out, nil
+}
+
+func (d *DB) GetModelBypassRule(id string) (*ModelBypassRule, error) {
+	raw, ok, err := d.GetKV(ScopeModelBypass, id)
+	if err != nil {
+		return nil, err
+	}
+	if !ok {
+		return nil, ErrNotFound
+	}
+	var r ModelBypassRule
+	if err := json.Unmarshal([]byte(raw), &r); err != nil {
+		return nil, err
+	}
+	if r.TargetModels == nil {
+		r.TargetModels = []string{}
+	}
+	if r.TargetKeys == nil {
+		r.TargetKeys = []string{}
+	}
+	return &r, nil
+}
+
+func (d *DB) UpsertModelBypassRule(r ModelBypassRule) (ModelBypassRule, error) {
+	now := nowISO()
+	if r.ID == "" {
+		r.ID = uuid.NewString()
+		r.CreatedAt = now
+	}
+	if r.TargetType == "" {
+		r.TargetType = "all"
+	}
+	if r.Position == "" {
+		r.Position = "system_dual"
+	}
+	if r.TargetModels == nil {
+		r.TargetModels = []string{}
+	}
+	if r.TargetKeys == nil {
+		r.TargetKeys = []string{}
+	}
+	r.UpdatedAt = now
+	b, err := json.Marshal(r)
+	if err != nil {
+		return ModelBypassRule{}, err
+	}
+	if err := d.SetKV(ScopeModelBypass, r.ID, string(b)); err != nil {
+		return ModelBypassRule{}, err
+	}
+	return r, nil
+}
+
+func (d *DB) DeleteModelBypassRule(id string) error {
+	return d.DeleteKV(ScopeModelBypass, id)
+}
+
 // --- Guardrail Policies (scope: guardrails) ---
 
 func (d *DB) ListGuardrails() ([]GuardrailPolicy, error) {

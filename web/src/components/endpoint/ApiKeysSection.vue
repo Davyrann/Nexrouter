@@ -623,16 +623,17 @@ useLiveTopics(["keys", "reconnect"], () => {
               class="h-4 w-4 shrink-0 rounded-[4px] border-[#3F3F46] bg-[#111114] accent-[#F4F4F5] cursor-pointer"
               @change="toggleSelect(k.id)"
             />
-            <span
-              :class="[
-                'h-1.5 w-1.5 shrink-0 rounded-full',
-                k.isActive ? 'bg-[#22C55E]' : 'bg-[#52525B]',
-              ]"
-              :title="k.isActive ? 'Aktif' : 'Nonaktif'"
-            />
             <h3 class="truncate text-[14px] font-semibold text-[#FAFAFA]">
               {{ k.name }}
             </h3>
+            <span
+              :class="[
+                'inline-flex h-5 shrink-0 items-center rounded-[4px] px-1.5 font-mono text-[10px] font-medium',
+                k.isActive ? 'cs-ambient-ok' : 'cs-ambient-idle',
+              ]"
+            >
+              {{ k.isActive ? "active" : "disabled" }}
+            </span>
           </div>
 
           <div class="flex items-center gap-2 shrink-0">

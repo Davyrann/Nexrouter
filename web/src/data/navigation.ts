@@ -1,18 +1,26 @@
 import type { Component } from "vue";
 import {
+  AudioLines,
   BarChart3,
+  Braces,
+  BrainCircuit,
+  Clapperboard,
   Cpu,
   Gauge,
   GitBranch,
+  Globe,
+  Mic,
+  Paintbrush,
+  PiggyBank,
   Plug,
   Route,
   Server,
   Settings,
-  SlidersHorizontal,
+  ShieldCheck,
   Terminal,
 } from "@lucide/vue";
 
-export type NavGroup = "Routing" | "Operations" | "Extension";
+export type NavGroup = "Routing" | "Operations" | "Media Engines" | "Extension";
 
 export interface NavItem {
   id: string;
@@ -25,7 +33,7 @@ export interface NavItem {
   endpoints: string[];
 }
 
-export const NAV_GROUPS: NavGroup[] = ["Routing", "Operations", "Extension"];
+export const NAV_GROUPS: NavGroup[] = ["Routing", "Operations", "Media Engines", "Extension"];
 
 export const NAV_ITEMS: NavItem[] = [
   {
@@ -107,12 +115,26 @@ export const NAV_ITEMS: NavItem[] = [
     path: "/quota",
     group: "Operations",
     icon: Gauge,
-    description: "Kelola virtual API key, batas RPM/TPM, ACL tim, dan voucher klaim kuota.",
+    description: "Pantau kuota akun provider upstream yang mendukung pengecekan limit & kredit.",
     endpoints: [
-      "GET /api/keys",
-      "POST /api/keys/{id}/rotate",
-      "GET /api/teams",
-      "GET /api/vouchers",
+      "GET /api/quota",
+      "POST /api/quota/{id}/refresh",
+      "PUT /api/providers/{id}",
+    ],
+  },
+  {
+    id: "token-saver",
+    name: "token-saver",
+    label: "Token Saver",
+    path: "/token-saver",
+    group: "Operations",
+    icon: PiggyBank,
+    description: "Hemat pemakaian token lewat Semantic Cache, Context Pruning, RTK, Caveman, Ponytail, dan Guardrails.",
+    endpoints: [
+      "GET /api/token-saver/cache-stats",
+      "POST /api/token-saver/cache-stats",
+      "GET /api/guardrails",
+      "PATCH /api/settings",
     ],
   },
   {
@@ -122,22 +144,93 @@ export const NAV_ITEMS: NavItem[] = [
     path: "/plugins",
     group: "Operations",
     icon: Plug,
-    description: "Integrasi modul tambahan, proxy pool keluar, dan ekstensi pipeline request.",
-    endpoints: ["GET /api/proxy-pools", "POST /api/translator/translate"],
+    description: "Apps workspace berisi Teams, Compare Models, Tools, Model Bypass, dan PRD Builder.",
+    endpoints: [
+      "GET /api/teams",
+      "GET /api/plugins",
+      "GET /api/model-bypass",
+      "POST /api/dashboard/chat/completions",
+    ],
   },
   {
-    id: "features",
-    name: "features",
-    label: "Features",
-    path: "/features",
-    group: "Extension",
-    icon: SlidersHorizontal,
-    description: "Aktifkan dan konfigurasi Token Saver, semantic cache, prompt injection, dan guardrails.",
-    endpoints: [
-      "GET /api/token-saver/cache-stats",
-      "GET /api/guardrails",
-      "GET /api/prompt-injection",
-    ],
+    id: "media-embedding",
+    name: "media-embedding",
+    label: "Embedding",
+    path: "/media/embedding",
+    group: "Media Engines",
+    icon: Braces,
+    description: "Vector embeddings untuk RAG, semantic search, dan similarity clustering lintas provider.",
+    endpoints: ["POST /v1/embeddings"],
+  },
+  {
+    id: "media-image",
+    name: "media-image",
+    label: "Text to Image",
+    path: "/media/image",
+    group: "Media Engines",
+    icon: Paintbrush,
+    description: "Generasi dan editing gambar dari teks lewat Flux, Imagen, GPT Image, SD 3.5, dan Recraft.",
+    endpoints: ["POST /v1/images/generations", "POST /v1/images/edits"],
+  },
+  {
+    id: "media-tts",
+    name: "media-tts",
+    label: "Text To Speech",
+    path: "/media/tts",
+    group: "Media Engines",
+    icon: AudioLines,
+    description: "Sintesis suara natural dan low-latency streaming lewat ElevenLabs, Cartesia, OpenAI, dan Edge TTS.",
+    endpoints: ["POST /v1/audio/speech"],
+  },
+  {
+    id: "media-stt",
+    name: "media-stt",
+    label: "Speech To Text",
+    path: "/media/stt",
+    group: "Media Engines",
+    icon: Mic,
+    description: "Transkripsi audio akurasi tinggi lewat Whisper, Deepgram Nova, AssemblyAI, dan Groq.",
+    endpoints: ["POST /v1/audio/transcriptions"],
+  },
+  {
+    id: "media-video",
+    name: "media-video",
+    label: "Video",
+    path: "/media/video",
+    group: "Media Engines",
+    icon: Clapperboard,
+    description: "Generasi video sinematik lewat Veo 3, Runway Gen-4, Kling, dan Grok Imagine.",
+    endpoints: ["POST /v1/video/generations"],
+  },
+  {
+    id: "media-system-one",
+    name: "media-system-one",
+    label: "System One",
+    path: "/media/system-one",
+    group: "Media Engines",
+    icon: BrainCircuit,
+    description: "Fast reflex & decision engine untuk routing instan berlatensi rendah.",
+    endpoints: ["POST /v1/chat/completions"],
+  },
+  {
+    id: "media-captcha",
+    name: "media-captcha",
+    label: "Captcha",
+    path: "/media/captcha",
+    group: "Media Engines",
+    icon: ShieldCheck,
+    description: "Solver otomatis untuk reCAPTCHA v2/v3, Cloudflare Turnstile, hCaptcha, dan OCR.",
+    endpoints: ["POST /v1/captcha/solve"],
+  },
+  {
+    id: "media-web",
+    name: "media-web",
+    label: "Web Fetch & Search",
+    path: "/media/web",
+    group: "Media Engines",
+    icon: Globe,
+    description: "Ekstraksi markdown web, crawl halaman, dan live web search untuk agentic grounding.",
+    endpoints: ["POST /v1/web/fetch", "POST /v1/web/search"],
   },
   {
     id: "settings",

@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -190,7 +191,13 @@ func (d *DB) GetUsageStats(period, filterAPIKey string) (UsageStats, error) {
 		}
 		r.APIKeyMasked = MaskSecret(r.APIKey)
 
-		isErr := strings.ToLower(r.Status) == "error" || strings.HasPrefix(strings.ToLower(r.Status), "fail")
+		lowStatus := strings.ToLower(strings.TrimSpace(r.Status))
+		isErr := lowStatus == "error" || strings.HasPrefix(lowStatus, "fail")
+		if !isErr && lowStatus != "" && lowStatus != "ok" && lowStatus != "success" {
+			if code, err := strconv.Atoi(lowStatus); err == nil && code >= 400 {
+				isErr = true
+			}
+		}
 		totalTok := r.PromptTokens + r.CompletionTokens
 
 		stats.Totals.Requests++

@@ -97,15 +97,12 @@ function toggleDashboardOverTunnel() {
             <div class="flex flex-wrap items-center gap-2">
               <span class="text-[13px] font-semibold text-[#FAFAFA]">Local Host</span>
               <span
-                class="inline-flex h-5 items-center gap-1.5 rounded-[4px] border border-[#27272A] bg-[#18181B] px-1.5 text-[10px] font-mono font-medium uppercase text-[#D4D4D8]"
+                :class="[
+                  'inline-flex h-5 items-center rounded-[4px] px-2 text-[10px] font-mono font-medium uppercase',
+                  gatewayHealth?.online.value === false ? 'cs-ambient-err' : 'cs-ambient-ok',
+                ]"
               >
-                <span
-                  :class="[
-                    'h-1.5 w-1.5 rounded-full',
-                    gatewayHealth?.online.value === false ? 'bg-[#EF4444]' : 'bg-[#22C55E]',
-                  ]"
-                />
-                <span>{{ gatewayHealth?.online.value === false ? "Offline" : "Active" }}</span>
+                {{ gatewayHealth?.online.value === false ? "Offline" : "Active" }}
               </span>
             </div>
             <div class="truncate text-[12px] font-mono text-[#71717A]">

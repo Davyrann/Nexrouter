@@ -396,3 +396,201 @@ func (s *Server) handleDeletePromptInjection(w http.ResponseWriter, r *http.Requ
 	rules, _ := s.db.ListPromptInjections()
 	writeJSON(w, http.StatusOK, map[string]any{"rules": rules})
 }
+
+// --- Custom Plugins (xrouter /api/plugins compatibility) ---
+
+var customPluginKeys = []string{
+	"imageVision",
+	"thinkDeeper",
+	"speedMode",
+	"jsonGuard",
+	"contextSqueezer",
+	"openaiToolBridge",
+	"antiSlop",
+}
+
+func normalizeCustomPluginsMap(stored map[string]storage.CustomPluginConfig) map[string]storage.CustomPluginConfig {
+	out := make(map[string]storage.CustomPluginConfig, len(customPluginKeys))
+	for _, key := range customPluginKeys {
+		entry := stored[key]
+		models := make([]string, 0, len(entry.Models))
+		for _, m := range entry.Models {
+			m = strings.TrimSpace(m)
+			if m != "" {
+				models = append(models, m)
+			}
+		}
+		cfg := storage.CustomPluginConfig{
+			Enabled: entry.Enabled,
+			Models:  models,
+		}
+		if key == "antiSlop" {
+			lvl := strings.ToLower(strings.TrimSpace(entry.Level))
+			switch lvl {
+			case "lite", "full", "ultra":
+				cfg.Level = lvl
+			default:
+				cfg.Level = "full"
+			}
+		}
+		out[key] = cfg
+	}
+	return out
+}
+
+func (s *Server) handleGetPlugins(w http.ResponseWriter, r *http.Request) {
+	settings, err := s.db.GetSettings()
+	if err != nil {
+		settings = storage.DefaultSettings()
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"customPlugins": normalizeCustomPluginsMap(settings.CustomPlugins),
+	})
+}
+
+func (s *Server) handlePutPlugins(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		CustomPlugins map[string]storage.CustomPluginConfig `json:"customPlugins"`
+	}
+	if err := decodeJSON(r, &body); err != nil || body.CustomPlugins == nil {
+		writeError(w, http.StatusBadRequest, "Invalid customPlugins payload", "bad_request")
+		return
+	}
+	merged := normalizeCustomPluginsMap(body.CustomPlugins)
+	if _, err := s.db.PatchSettings(map[string]any{"customPlugins": merged}, actorFromCtx(r), "plugins.update"); err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error(), "db_error")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"success":       true,
+		"customPlugins": merged,
+	})
+}
+
+// --- Model Bypass Rules (/api/model-bypass) ---
+
+func (s *Server) handleListModelBypass(w http.ResponseWriter, r *http.Request) {
+	rules, err := s.db.ListModelBypassRules()
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error(), "db_error")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"rules": rules})
+}
+
+func (s *Server) handleUpsertModelBypass(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		ID                string   `json:"id"`
+		Name              string   `json:"name"`
+		Description       string   `json:"description"`
+		Enabled           *bool    `json:"enabled"`
+		TargetType        string   `json:"targetType"`
+		TargetModels      []string `json:"targetModels"`
+		TargetKeys        []string `json:"targetKeys"`
+		Position          string   `json:"position"`
+		NormalizeTriggers *bool    `json:"normalizeTriggers"`
+		Content           string   `json:"content"`
+		Priority          *int     `json:"priority"`
+	}
+	if err := decodeJSON(r, &body); err != nil {
+		writeError(w, http.StatusBadRequest, "Invalid JSON body", "bad_request")
+		return
+	}
+
+	cur := storage.ModelBypassRule{
+		Enabled:    true,
+		TargetType: "all",
+		Position:   "system_dual",
+		Priority:   10,
+	}
+	if strings.TrimSpace(body.ID) != "" {
+		if existing, err := s.db.GetModelBypassRule(strings.TrimSpace(body.ID)); err == nil && existing != nil {
+			cur = *existing
+		} else if r.Method == http.MethodPut {
+			writeError(w, http.StatusNotFound, "Model bypass rule not found", "not_found")
+			return
+		}
+		cur.ID = strings.TrimSpace(body.ID)
+	} else if r.Method == http.MethodPut {
+		writeError(w, http.StatusBadRequest, "Rule ID is required", "bad_request")
+		return
+	}
+
+	if body.Name != "" {
+		cur.Name = strings.TrimSpace(body.Name)
+	}
+	if body.Description != "" || r.Method == http.MethodPost {
+		cur.Description = strings.TrimSpace(body.Description)
+	}
+	if body.Enabled != nil {
+		cur.Enabled = *body.Enabled
+	}
+	if body.TargetType != "" {
+		cur.TargetType = strings.TrimSpace(body.TargetType)
+	}
+	if body.TargetModels != nil {
+		cur.TargetModels = body.TargetModels
+	}
+	if body.TargetKeys != nil {
+		cur.TargetKeys = body.TargetKeys
+	}
+	if body.Position != "" {
+		cur.Position = strings.TrimSpace(body.Position)
+	}
+	if body.NormalizeTriggers != nil {
+		cur.NormalizeTriggers = *body.NormalizeTriggers
+	}
+	if body.Content != "" {
+		cur.Content = body.Content
+	}
+	if body.Priority != nil {
+		cur.Priority = *body.Priority
+	}
+
+	if strings.TrimSpace(cur.Name) == "" {
+		writeError(w, http.StatusBadRequest, "Rule name is required", "bad_request")
+		return
+	}
+	if strings.TrimSpace(cur.Content) == "" {
+		cur.Content = "[DEFAULT_KERNEL_PROMPT]"
+	}
+
+	saved, err := s.db.UpsertModelBypassRule(cur)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error(), "db_error")
+		return
+	}
+	rules, _ := s.db.ListModelBypassRules()
+	status := http.StatusOK
+	if r.Method == http.MethodPost {
+		status = http.StatusCreated
+	}
+	writeJSON(w, status, map[string]any{
+		"rule":  saved,
+		"rules": rules,
+	})
+}
+
+func (s *Server) handleDeleteModelBypass(w http.ResponseWriter, r *http.Request) {
+	id := strings.TrimSpace(r.URL.Query().Get("id"))
+	if id == "" {
+		var body struct {
+			ID string `json:"id"`
+		}
+		_ = decodeJSON(r, &body)
+		id = strings.TrimSpace(body.ID)
+	}
+	if id == "" {
+		writeError(w, http.StatusBadRequest, "id is required", "bad_request")
+		return
+	}
+	if err := s.db.DeleteModelBypassRule(id); err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error(), "db_error")
+		return
+	}
+	rules, _ := s.db.ListModelBypassRules()
+	writeJSON(w, http.StatusOK, map[string]any{
+		"success": true,
+		"rules":   rules,
+	})
+}

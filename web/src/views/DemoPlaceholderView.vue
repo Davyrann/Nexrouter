@@ -39,9 +39,8 @@ const currentItem = computed(
           </div>
         </div>
 
-        <span class="inline-flex h-7 items-center gap-1.5 rounded-[5px] border border-[#27272A] bg-[#18181B] px-2.5 font-mono text-[11px] text-[#A1A1AA]">
-          <span class="h-1.5 w-1.5 rounded-full bg-[#F59E0B]" />
-          <span>placeholder</span>
+        <span class="cs-ambient-warn inline-flex h-7 items-center rounded-[5px] px-2.5 font-mono text-[11px] font-medium">
+          placeholder
         </span>
       </div>
 

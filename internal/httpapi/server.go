@@ -149,6 +149,10 @@ func (s *Server) registerRoutes() {
 		mr.Post("/api/providers/{id}/fetch-models", s.handleFetchProviderModels)
 		mr.Post("/api/providers/validate", s.handleValidateProvider)
 
+		// Upstream provider quota tracker (only quota-capable providers).
+		mr.Get("/api/quota", s.handleListQuotas)
+		mr.Post("/api/quota/{id}/refresh", s.handleRefreshQuota)
+
 		// Provider-specific OAuth, import, and bulk flows.
 		mr.Post("/api/oauth/gitlab/pat", s.handleGitLabPAT)
 		mr.Post("/api/oauth/iflow/cookie", s.handleIFlowCookie)
@@ -232,6 +236,14 @@ func (s *Server) registerRoutes() {
 		mr.Post("/api/prompt-injection", s.handleUpsertPromptInjection)
 		mr.Put("/api/prompt-injection", s.handleUpsertPromptInjection)
 		mr.Delete("/api/prompt-injection", s.handleDeletePromptInjection)
+
+		mr.Get("/api/model-bypass", s.handleListModelBypass)
+		mr.Post("/api/model-bypass", s.handleUpsertModelBypass)
+		mr.Put("/api/model-bypass", s.handleUpsertModelBypass)
+		mr.Delete("/api/model-bypass", s.handleDeleteModelBypass)
+
+		mr.Get("/api/plugins", s.handleGetPlugins)
+		mr.Put("/api/plugins", s.handlePutPlugins)
 
 		// Settings & Proxy Pools.
 		mr.Get("/api/settings", s.handleGetSettings)

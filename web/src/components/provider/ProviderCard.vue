@@ -176,7 +176,7 @@ const topEdgeGlowStyle = computed(() => ({
       <div class="flex flex-wrap items-center gap-1.5 min-w-0">
         <span
           v-if="props.stats.allDisabled"
-          class="inline-flex items-center gap-1 rounded-[4px] border border-[#27272A] bg-[#18181B] px-2 py-0.5 font-mono text-[10px] text-[#71717A]"
+          class="cs-ambient-idle inline-flex items-center gap-1 rounded-[4px] px-2 py-0.5 font-mono text-[10px]"
         >
           <PauseCircle class="h-3 w-3" />
           <span>disabled</span>
@@ -185,32 +185,29 @@ const topEdgeGlowStyle = computed(() => ({
         <template v-else-if="props.stats.total > 0">
           <span
             v-if="props.stats.connected > 0"
-            class="inline-flex items-center gap-1.5 rounded-[4px] border border-[#27272A] bg-[#18181B] px-2 py-0.5 font-mono text-[10px] text-[#D4D4D8]"
+            class="cs-ambient-ok inline-flex items-center rounded-[4px] px-2 py-0.5 font-mono text-[10px]"
           >
-            <span class="h-1.5 w-1.5 rounded-full bg-[#22C55E]" />
-            <span>{{ props.stats.connected }} active</span>
+            {{ props.stats.connected }} active
           </span>
           <span
             v-if="props.stats.error > 0"
-            class="inline-flex items-center gap-1.5 rounded-[4px] border border-[#7F1D1D] bg-[#450A0A]/40 px-2 py-0.5 font-mono text-[10px] text-[#FCA5A5]"
+            class="cs-ambient-err inline-flex items-center rounded-[4px] px-2 py-0.5 font-mono text-[10px]"
           >
-            <span class="h-1.5 w-1.5 rounded-full bg-[#EF4444]" />
-            <span>{{ props.stats.error }} error</span>
+            {{ props.stats.error }} error
           </span>
           <span
             v-if="props.stats.connected === 0 && props.stats.error === 0"
-            class="inline-flex items-center gap-1.5 rounded-[4px] border border-[#27272A] bg-[#18181B] px-2 py-0.5 font-mono text-[10px] text-[#D4D4D8]"
+            class="cs-ambient-idle inline-flex items-center rounded-[4px] px-2 py-0.5 font-mono text-[10px]"
           >
-            <span>{{ props.stats.total }} configured</span>
+            {{ props.stats.total }} configured
           </span>
         </template>
 
         <span
           v-else-if="props.item.noAuth"
-          class="inline-flex items-center gap-1.5 rounded-[4px] border border-[#27272A] bg-[#18181B] px-2 py-0.5 font-mono text-[10px] text-[#D4D4D8]"
+          class="cs-ambient-ok inline-flex items-center rounded-[4px] px-2 py-0.5 font-mono text-[10px]"
         >
-          <span class="h-1.5 w-1.5 rounded-full bg-[#22C55E]" />
-          <span>ready</span>
+          ready
         </span>
 
         <span

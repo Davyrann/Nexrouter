@@ -112,7 +112,7 @@ onMounted(probeHealth);
 
           <div class="flex items-baseline gap-2.5 min-w-0">
             <span class="hidden sm:inline font-mono text-[12px] text-[#71717A] shrink-0">
-              ~/{{ activeNav.group.toLowerCase() }}/
+              ~/{{ activeNav.group.toLowerCase().replace(/\s+/g, "-") }}/
             </span>
             <h1 class="font-display truncate text-[16px] font-semibold leading-tight tracking-tight text-[#FAFAFA]">
               {{ activeNav.label }}
@@ -122,20 +122,17 @@ onMounted(probeHealth);
 
         <div class="flex items-center gap-2.5">
           <span
-            class="inline-flex h-7 items-center gap-2 rounded-[6px] border border-[#27272A] bg-[#111114] px-2.5 font-mono text-[11px] font-medium text-[#D4D4D8]"
+            :class="[
+              'inline-flex h-7 items-center rounded-[6px] px-2.5 font-mono text-[11px] font-medium transition-[border-color,box-shadow,color] duration-200',
+              liveStatus === 'live'
+                ? 'cs-ambient-ok'
+                : liveStatus === 'reconnecting'
+                  ? 'cs-ambient-warn animate-pulse'
+                  : backendOnline === false || liveStatus === 'offline'
+                    ? 'cs-ambient-err'
+                    : 'cs-ambient-idle',
+            ]"
           >
-            <span
-              :class="[
-                'h-1.5 w-1.5 rounded-full',
-                liveStatus === 'live'
-                  ? 'bg-[#22C55E]'
-                  : liveStatus === 'reconnecting'
-                    ? 'bg-[#F59E0B] animate-pulse'
-                    : backendOnline === false || liveStatus === 'offline'
-                      ? 'bg-[#EF4444]'
-                      : 'bg-[#71717A]',
-              ]"
-            />
             <span class="hidden sm:inline">
               {{
                 liveStatus === "live"

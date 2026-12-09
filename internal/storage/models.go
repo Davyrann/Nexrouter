@@ -16,6 +16,7 @@ const (
 	ScopePromptInjections     = "promptInjections"
 	ScopeConversationAffinity = "conversationAffinity"
 	ScopeGuardrails           = "guardrails"
+	ScopeModelBypass          = "modelBypass"
 	ScopeTokenSaverStats      = "tokenSaverStats"
 )
 
@@ -73,9 +74,17 @@ type Settings struct {
 	ObservabilityMaxRecords    int                            `json:"observabilityMaxRecords"`
 	ProviderStrategies         map[string]ProviderStrategyCfg `json:"providerStrategies,omitempty"`
 	ProviderOverrides          map[string]ProviderOverrideCfg `json:"providerOverrides,omitempty"`
+	CustomPlugins              map[string]CustomPluginConfig  `json:"customPlugins,omitempty"`
 	// PasswordHash is persisted in DB under key "password" for xrouter compatibility,
 	// and omitted from public API JSON via RedactedCopy().
 	PasswordHash string `json:"password,omitempty"`
+}
+
+// CustomPluginConfig persists per-plugin enablement, model target list, and optional intensity level.
+type CustomPluginConfig struct {
+	Enabled bool     `json:"enabled"`
+	Models  []string `json:"models"`
+	Level   string   `json:"level,omitempty"`
 }
 
 type ProviderStrategyCfg struct {
@@ -683,6 +692,23 @@ type PromptInjectionRule struct {
 	Enabled   bool   `json:"enabled"`
 	CreatedAt string `json:"createdAt,omitempty"`
 	UpdatedAt string `json:"updatedAt,omitempty"`
+}
+
+// ModelBypassRule defines targeted bypass / kernel directive rules for models or API keys.
+type ModelBypassRule struct {
+	ID                string   `json:"id"`
+	Name              string   `json:"name"`
+	Description       string   `json:"description,omitempty"`
+	Enabled           bool     `json:"enabled"`
+	TargetType        string   `json:"targetType"` // all | models | keys
+	TargetModels      []string `json:"targetModels"`
+	TargetKeys        []string `json:"targetKeys"`
+	Position          string   `json:"position"` // system_dual | system_append | system_prepend
+	NormalizeTriggers bool     `json:"normalizeTriggers"`
+	Content           string   `json:"content"`
+	Priority          int      `json:"priority"`
+	CreatedAt         string   `json:"createdAt,omitempty"`
+	UpdatedAt         string   `json:"updatedAt,omitempty"`
 }
 
 // GuardrailPolicy defines an inbound/outbound content scan/mask/block policy.

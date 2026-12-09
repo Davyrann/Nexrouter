@@ -28,6 +28,12 @@ import {
   type ProxyPoolDTO,
 } from "@/lib/api";
 import { XROUTER_PROVIDERS } from "@/data/xrouterProviders";
+import {
+  MEDIA_ENGINE_BY_ID,
+  findMediaProviderMeta,
+  getEngineProviderModels,
+  type MediaEngineId,
+} from "@/data/mediaEngines";
 import { useLiveTopics } from "@/lib/liveSync";
 import { parseHexAmbient } from "@/lib/providerAmbient";
 import AppModal from "@/components/AppModal.vue";
@@ -59,6 +65,7 @@ const router = useRouter();
 const providerId = computed(() => String(route.params.id || ""));
 
 const loading = ref(true);
+const hasLoaded = ref(false);
 const loadError = ref<string | null>(null);
 const actionFeedback = ref<{ type: "success" | "error"; text: string } | null>(null);
 
@@ -170,12 +177,31 @@ const xrouterMeta = computed(
   () => XROUTER_PROVIDERS.find((p) => p.id === providerId.value) ?? null,
 );
 
+const mediaProviderMeta = computed(
+  () => findMediaProviderMeta(providerId.value),
+);
+
+const sourceEngine = computed(() => {
+  const raw = typeof route.query.engine === "string" ? (route.query.engine as MediaEngineId) : null;
+  return raw && MEDIA_ENGINE_BY_ID[raw] ? MEDIA_ENGINE_BY_ID[raw] : null;
+});
+
+const backRouteTarget = computed(() => sourceEngine.value?.path ?? "/provider");
+const backRouteLabel = computed(() =>
+  sourceEngine.value ? `../${sourceEngine.value.label.toLowerCase()}` : "../providers",
+);
+
 const backendMeta = computed(
   () => backendCatalog.value.find((p) => p.id === providerId.value) ?? null,
 );
 
 const providerName = computed(
-  () => customNode.value?.name || xrouterMeta.value?.name || backendMeta.value?.name || providerId.value,
+  () =>
+    customNode.value?.name ||
+    xrouterMeta.value?.name ||
+    mediaProviderMeta.value?.name ||
+    backendMeta.value?.name ||
+    providerId.value,
 );
 
 const providerColor = computed(() => {
@@ -184,7 +210,7 @@ const providerColor = computed(() => {
     if (/moonshot|kimi/i.test(customNode.value.name || "")) return "#6366F1";
     return "#10A37F";
   }
-  return xrouterMeta.value?.color || "#A1A1AA";
+  return xrouterMeta.value?.color || mediaProviderMeta.value?.color || "#A1A1AA";
 });
 
 const sampledDetailRgb = ref<string | null>(null);
@@ -194,7 +220,11 @@ const providerTextIcon = computed(() => {
   if (customNode.value) {
     return customNode.value.type === "anthropic-compatible" ? "AC" : "OC";
   }
-  return xrouterMeta.value?.textIcon || providerId.value.slice(0, 2).toUpperCase();
+  return (
+    xrouterMeta.value?.textIcon ||
+    mediaProviderMeta.value?.textIcon ||
+    providerId.value.slice(0, 2).toUpperCase()
+  );
 });
 
 const providerIconId = computed(() => {
@@ -218,7 +248,13 @@ const detailsTitle = computed(() => {
 const effectiveBaseUrl = computed(() => {
   if (customNode.value) return customNode.value.baseUrl;
   const overrideUrl = settings.value?.providerOverrides?.[providerId.value]?.baseUrl;
-  return overrideUrl || backendMeta.value?.baseUrl || xrouterMeta.value?.baseUrl || "";
+  return (
+    overrideUrl ||
+    backendMeta.value?.baseUrl ||
+    xrouterMeta.value?.baseUrl ||
+    mediaProviderMeta.value?.baseUrl ||
+    ""
+  );
 });
 
 const wireFormatLabel = computed(() => {
@@ -226,11 +262,16 @@ const wireFormatLabel = computed(() => {
     if (customNode.value.type === "anthropic-compatible") return "Anthropic Messages";
     return customNode.value.apiType === "responses" ? "OpenAI Responses" : "Chat Completions";
   }
-  const fmt = backendMeta.value?.wireFormat || xrouterMeta.value?.wireFormat || "openai";
+  const fmt =
+    backendMeta.value?.wireFormat ||
+    xrouterMeta.value?.wireFormat ||
+    mediaProviderMeta.value?.wireFormat ||
+    "openai";
   if (fmt === "claude") return "Anthropic Messages";
   if (fmt === "gemini") return "Google Gemini";
   if (fmt === "ollama") return "Ollama";
   if (fmt === "openai-responses") return "OpenAI Responses";
+  if (fmt === "captcha") return "Captcha Solver";
   return "Chat Completions";
 });
 
@@ -238,7 +279,7 @@ const defaultAuthType = computed(() => {
   if (customNode.value) return "apikey";
   if (xrouterMeta.value?.authType === "cookie") return "cookie";
   if (xrouterMeta.value?.authType === "oauth") return "oauth";
-  if (xrouterMeta.value?.noAuth) return "none";
+  if (xrouterMeta.value?.noAuth || mediaProviderMeta.value?.noAuth) return "none";
   return "apikey";
 });
 
@@ -272,6 +313,7 @@ const supportsApiKeyAuth = computed(
     isCompatibleProvider.value ||
     xrouterMeta.value?.authType === "apikey" ||
     xrouterMeta.value?.authType === "cookie" ||
+    mediaProviderMeta.value?.authType === "apikey" ||
     authModes.value.includes("apikey") ||
     authModes.value.includes("pat"),
 );
@@ -367,18 +409,29 @@ const allProviderModels = computed<DisplayModelRow[]>(() => {
     }));
 
   const existingIds = new Set(fromBackend.map((m) => m.modelId.toLowerCase()));
-  const fromXrouter = (xrouterMeta.value?.sampleModels || [])
-    .filter((m) => !existingIds.has(m.toLowerCase()))
-    .map((m) => {
-      existingIds.add(m.toLowerCase());
-      return {
-        modelId: m,
-        qualifiedId: `${providerId.value}/${m}`,
-        name: m,
-        disabled: disabledSet.has(m.toLowerCase()),
-        removable: false,
-      };
-    });
+  const engineCuratedModels = sourceEngine.value
+    ? getEngineProviderModels(sourceEngine.value.id, providerId.value).map((m) => m.id)
+    : [];
+  const mediaFallbackModels = mediaProviderMeta.value?.models.map((m) => m.id) ?? [];
+  const seededModels = [
+    ...engineCuratedModels,
+    ...mediaFallbackModels,
+    ...(xrouterMeta.value?.sampleModels || []),
+  ];
+  const fromXrouter = seededModels
+    .filter((m) => {
+      const k = m.toLowerCase();
+      if (existingIds.has(k)) return false;
+      existingIds.add(k);
+      return true;
+    })
+    .map((m) => ({
+      modelId: m,
+      qualifiedId: `${providerId.value}/${m}`,
+      name: m,
+      disabled: disabledSet.has(m.toLowerCase()),
+      removable: false,
+    }));
 
   const fromUpstream = syncedUpstreamModels.value
     .filter((m) => m && !existingIds.has(m.toLowerCase()))
@@ -428,53 +481,70 @@ const availableModels = computed<DisplayModelRow[]>(() => {
   return allProviderModels.value;
 });
 
+let inFlightSilentRefresh: Promise<void> | null = null;
+
 async function refreshAll(silent: boolean) {
-  if (!silent) {
-    loading.value = true;
-    loadError.value = null;
+  if (silent && inFlightSilentRefresh) {
+    return inFlightSilentRefresh;
   }
-  try {
-    const [provRes, nodesRes, settingsRes, modelsRes, poolsRes] = await Promise.all([
-      apiFetch<{ connections?: ProviderConnectionDTO[]; catalog?: CatalogProviderDTO[] }>("/api/providers"),
-      apiFetch<{ nodes?: ProviderNodeDTO[] }>("/api/provider-nodes"),
-      apiFetch<{ settings: GatewaySettings }>("/api/settings"),
-      apiFetch<{
-        models?: ModelCatalogItem[];
-        aliases?: Record<string, string>;
-        disabled?: Record<string, string[]>;
-      }>("/api/models"),
-      apiFetch<{ pools?: ProxyPoolDTO[]; proxies?: ProxyPoolDTO[] }>("/api/proxy-pools"),
-    ]);
-
-    connections.value = provRes.connections ?? [];
-    backendCatalog.value = provRes.catalog ?? [];
-    providerNodes.value = nodesRes.nodes ?? [];
-    settings.value = settingsRes.settings;
-    catalogModels.value = modelsRes.models ?? [];
-    modelAliases.value = modelsRes.aliases ?? {};
-    disabledModelsMap.value = modelsRes.disabled ?? {};
-    proxyPools.value = poolsRes.pools ?? poolsRes.proxies ?? [];
-    loadError.value = null;
-
-    const strat = settings.value?.providerStrategies?.[providerId.value];
-    proxyRotation.value = strat?.rotateStrategy || "none";
-    fallbackStrategy.value = strat?.fallbackStrategy || settings.value?.accountStrategy || "fill-first";
-  } catch (err) {
-    if (!silent) {
-      loadError.value = err instanceof Error ? err.message : "Gagal memuat detail provider";
+  const run = (async () => {
+    if (!silent && !hasLoaded.value) {
+      loading.value = true;
+      loadError.value = null;
     }
-  } finally {
-    if (!silent) {
-      loading.value = false;
+    try {
+      const [provRes, nodesRes, settingsRes, modelsRes, poolsRes] = await Promise.all([
+        apiFetch<{ connections?: ProviderConnectionDTO[]; catalog?: CatalogProviderDTO[] }>("/api/providers"),
+        apiFetch<{ nodes?: ProviderNodeDTO[] }>("/api/provider-nodes"),
+        apiFetch<{ settings: GatewaySettings }>("/api/settings"),
+        apiFetch<{
+          models?: ModelCatalogItem[];
+          aliases?: Record<string, string>;
+          disabled?: Record<string, string[]>;
+        }>("/api/models"),
+        apiFetch<{ pools?: ProxyPoolDTO[]; proxies?: ProxyPoolDTO[] }>("/api/proxy-pools"),
+      ]);
+
+      connections.value = provRes.connections ?? [];
+      backendCatalog.value = provRes.catalog ?? [];
+      providerNodes.value = nodesRes.nodes ?? [];
+      settings.value = settingsRes.settings;
+      catalogModels.value = modelsRes.models ?? [];
+      modelAliases.value = modelsRes.aliases ?? {};
+      disabledModelsMap.value = modelsRes.disabled ?? {};
+      proxyPools.value = poolsRes.pools ?? poolsRes.proxies ?? [];
+      hasLoaded.value = true;
+      loadError.value = null;
+
+      const strat = settings.value?.providerStrategies?.[providerId.value];
+      proxyRotation.value = strat?.rotateStrategy || "none";
+      fallbackStrategy.value = strat?.fallbackStrategy || settings.value?.accountStrategy || "fill-first";
+    } catch (err) {
+      if (!silent || !hasLoaded.value) {
+        loadError.value = err instanceof Error ? err.message : "Gagal memuat detail provider";
+      }
+    } finally {
+      if (!silent) {
+        loading.value = false;
+      }
     }
+  })();
+
+  if (silent) {
+    inFlightSilentRefresh = run.finally(() => {
+      inFlightSilentRefresh = null;
+    });
+    return inFlightSilentRefresh;
   }
+  return run;
 }
 
 async function loadAll() {
-  await refreshAll(false);
+  await refreshAll(hasLoaded.value);
 }
 
 watch(providerId, () => {
+  hasLoaded.value = false;
   selectedConnIds.value = new Set();
   testResultsByConn.value = {};
   modelTestResults.value = {};
@@ -632,13 +702,19 @@ async function submitConnection() {
 }
 
 async function toggleConnectionActive(conn: ProviderConnectionDTO) {
+  const nextActive = !conn.isActive;
+  connections.value = connections.value.map((c) =>
+    c.id === conn.id ? { ...c, isActive: nextActive } : c,
+  );
   try {
     await apiFetch(`/api/providers/${encodeURIComponent(conn.id)}`, {
       method: "PUT",
-      body: JSON.stringify({ isActive: !conn.isActive }),
+      body: JSON.stringify({ isActive: nextActive }),
     });
-    await loadAll();
   } catch (err) {
+    connections.value = connections.value.map((c) =>
+      c.id === conn.id ? { ...c, isActive: !nextActive } : c,
+    );
     actionFeedback.value = {
       type: "error",
       text: err instanceof Error ? err.message : "Gagal mengubah status koneksi",
@@ -1101,11 +1177,11 @@ async function copyModelId(id: string) {
     <!-- Breadcrumb & Provider Title -->
     <div class="space-y-3">
       <RouterLink
-        to="/provider"
+        :to="backRouteTarget"
         class="inline-flex items-center gap-1.5 font-mono text-[12px] font-medium text-[#71717A] hover:text-[#FAFAFA] transition-colors"
       >
         <ArrowLeft class="h-3.5 w-3.5" />
-        <span>../providers</span>
+        <span>{{ backRouteLabel }}</span>
       </RouterLink>
 
       <div class="flex flex-wrap items-center justify-between gap-4">
@@ -1137,10 +1213,13 @@ async function copyModelId(id: string) {
           </div>
         </div>
 
-        <div v-if="xrouterMeta?.website || xrouterMeta?.apiKeyUrl" class="flex flex-wrap items-center gap-2">
+        <div
+          v-if="xrouterMeta?.website || xrouterMeta?.apiKeyUrl || mediaProviderMeta?.website || mediaProviderMeta?.apiKeyUrl"
+          class="flex flex-wrap items-center gap-2"
+        >
           <a
-            v-if="xrouterMeta?.website"
-            :href="xrouterMeta.website"
+            v-if="xrouterMeta?.website || mediaProviderMeta?.website"
+            :href="xrouterMeta?.website || mediaProviderMeta?.website"
             target="_blank"
             rel="noopener noreferrer"
             class="cs-btn cs-btn-ghost h-8 px-3 text-[12px]"
@@ -1149,8 +1228,8 @@ async function copyModelId(id: string) {
             <ExternalLink class="h-3.5 w-3.5" />
           </a>
           <a
-            v-if="xrouterMeta?.apiKeyUrl"
-            :href="xrouterMeta.apiKeyUrl"
+            v-if="xrouterMeta?.apiKeyUrl || mediaProviderMeta?.apiKeyUrl"
+            :href="xrouterMeta?.apiKeyUrl || mediaProviderMeta?.apiKeyUrl"
             target="_blank"
             rel="noopener noreferrer"
             class="cs-btn cs-btn-ghost h-8 px-3 text-[12px]"
@@ -1339,13 +1418,13 @@ async function copyModelId(id: string) {
           <span>{{ xrouterMeta.deprecationNotice }}</span>
         </div>
         <div
-          v-if="xrouterMeta?.notice?.text"
+          v-if="xrouterMeta?.notice?.text || mediaProviderMeta?.description"
           class="mt-3 rounded-[6px] border border-[#27272A] bg-[#09090B] px-3.5 py-2.5 text-[12px] text-[#A1A1AA]"
         >
-          <span>{{ xrouterMeta.notice.text }}</span>
+          <span>{{ xrouterMeta?.notice?.text || mediaProviderMeta?.description }}</span>
           <a
-            v-if="xrouterMeta.notice.apiKeyUrl || xrouterMeta.notice.signupUrl"
-            :href="xrouterMeta.notice.apiKeyUrl || xrouterMeta.notice.signupUrl"
+            v-if="xrouterMeta?.notice?.apiKeyUrl || xrouterMeta?.notice?.signupUrl || mediaProviderMeta?.apiKeyUrl"
+            :href="xrouterMeta?.notice?.apiKeyUrl || xrouterMeta?.notice?.signupUrl || mediaProviderMeta?.apiKeyUrl"
             target="_blank"
             rel="noopener noreferrer"
             class="ml-2 text-[#FAFAFA] underline underline-offset-2"
@@ -1505,19 +1584,16 @@ async function copyModelId(id: string) {
 
                 <div class="flex flex-wrap items-center gap-2 text-[11px]">
                   <span
-                    class="inline-flex items-center gap-1.5 rounded-[4px] border border-[#27272A] bg-[#18181B] px-2 py-0.5 font-mono text-[#D4D4D8]"
+                    :class="[
+                      'inline-flex items-center rounded-[4px] px-2 py-0.5 font-mono',
+                      !conn.isActive
+                        ? 'cs-ambient-idle'
+                        : conn.testStatus === 'error' || conn.testStatus === 'expired'
+                          ? 'cs-ambient-err'
+                          : 'cs-ambient-ok',
+                    ]"
                   >
-                    <span
-                      :class="[
-                        'h-1.5 w-1.5 rounded-full',
-                        !conn.isActive
-                          ? 'bg-[#52525B]'
-                          : conn.testStatus === 'error' || conn.testStatus === 'expired'
-                            ? 'bg-[#EF4444]'
-                            : 'bg-[#22C55E]',
-                      ]"
-                    />
-                    <span>{{ !conn.isActive ? "disabled" : conn.testStatus === "unknown" ? "active" : conn.testStatus }}</span>
+                    {{ !conn.isActive ? "disabled" : conn.testStatus === "unknown" ? "active" : conn.testStatus }}
                   </span>
 
                   <span class="font-mono text-[#71717A]">{{ conn.authType === "oauth" ? "oauth" : conn.authType === "cookie" ? "cookie" : "apikey" }}</span>
@@ -1742,26 +1818,16 @@ async function copyModelId(id: string) {
                   <span
                     v-if="modelTestResults[m.qualifiedId]"
                     :class="[
-                      'inline-flex items-center gap-1.5 rounded-[4px] border px-1.5 py-0.5 font-mono text-[10px] tabular-nums',
-                      modelTestResults[m.qualifiedId].ok
-                        ? 'border-[#27272A] bg-[#111114] text-[#D4D4D8]'
-                        : 'border-[#7F1D1D] bg-[#450A0A]/40 text-[#FCA5A5]',
+                      'inline-flex items-center rounded-[4px] px-2 py-0.5 font-mono text-[10px] tabular-nums',
+                      modelTestResults[m.qualifiedId].ok ? 'cs-ambient-ok' : 'cs-ambient-err',
                     ]"
                     :title="modelTestResults[m.qualifiedId].message"
                   >
-                    <span
-                      :class="[
-                        'h-1.5 w-1.5 rounded-full',
-                        modelTestResults[m.qualifiedId].ok ? 'bg-[#22C55E]' : 'bg-[#EF4444]',
-                      ]"
-                    />
-                    <span>
-                      {{
-                        modelTestResults[m.qualifiedId].ok
-                          ? `OK ${modelTestResults[m.qualifiedId].latencyMs}ms`
-                          : `Fail ${modelTestResults[m.qualifiedId].latencyMs}ms`
-                      }}
-                    </span>
+                    {{
+                      modelTestResults[m.qualifiedId].ok
+                        ? `OK ${modelTestResults[m.qualifiedId].latencyMs}ms`
+                        : `Fail ${modelTestResults[m.qualifiedId].latencyMs}ms`
+                    }}
                   </span>
                 </div>
                 <div class="flex items-center gap-2 text-[11px] font-mono text-[#71717A]">

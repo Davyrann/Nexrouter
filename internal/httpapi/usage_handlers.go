@@ -19,7 +19,11 @@ func usageRecordToDTO(rec storage.UsageRecord, keyName string) map[string]any {
 	statusCode := http.StatusOK
 	low := strings.ToLower(strings.TrimSpace(rec.Status))
 	if low != "" && low != "ok" && low != "success" {
-		statusCode = http.StatusInternalServerError
+		if code, err := strconv.Atoi(low); err == nil && code >= 100 && code <= 599 {
+			statusCode = code
+		} else {
+			statusCode = http.StatusInternalServerError
+		}
 	}
 	name := keyName
 	if name == "" {

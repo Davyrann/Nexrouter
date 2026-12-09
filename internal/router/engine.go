@@ -50,6 +50,7 @@ type Engine struct {
 	usageHub   *telemetry.UsageHub
 	logBuf     *telemetry.LogBuffer
 	httpClient *http.Client
+	quotaCache *quotaCacheStore
 	proxyRR    atomic.Uint64
 }
 
@@ -80,6 +81,7 @@ func NewEngine(
 		usageHub:   usageHub,
 		logBuf:     logBuf,
 		httpClient: httpClient,
+		quotaCache: newQuotaCacheStore(),
 	}
 }
 
@@ -192,20 +194,29 @@ func (e *Engine) HandleChat(ctx context.Context, req ChatRequest, w http.Respons
 		}
 	}
 
-	// 5. Prompt Injection rules.
+	// 5. Prompt Injection & Model Bypass rules.
+	matchCtx := tokensaver.PromptMatchCtx{
+		Provider: res.Provider,
+		Model:    res.Model,
+		Combo:    "",
+		APIKey:   req.APIKey,
+	}
+	if res.IsCombo && res.Combo != nil {
+		matchCtx.Combo = res.Combo.Name
+	}
 	if rules, rErr := e.db.ListPromptInjections(); rErr == nil && len(rules) > 0 {
-		comboName := ""
-		if res.IsCombo && res.Combo != nil {
-			comboName = res.Combo.Name
-		}
-		applied := tokensaver.ApplyPromptRules(rules, tokensaver.PromptMatchCtx{
-			Provider: res.Provider,
-			Model:    res.Model,
-			Combo:    comboName,
-			APIKey:   req.APIKey,
-		}, req.Body, req.SourceFormat)
-		if len(applied) > 0 {
+		if applied := tokensaver.ApplyPromptRules(rules, matchCtx, req.Body, req.SourceFormat); len(applied) > 0 {
 			e.logBuf.Infof("PROMPT", "applied %d injection rule(s) %v", len(applied), applied)
+		}
+	}
+	if bypassRules, bErr := e.db.ListModelBypassRules(); bErr == nil && len(bypassRules) > 0 {
+		if applied := tokensaver.ApplyModelBypassRules(bypassRules, matchCtx, req.Body, req.SourceFormat); len(applied) > 0 {
+			e.logBuf.Infof("BYPASS", "applied %d model bypass rule(s) %v", len(applied), applied)
+		}
+	}
+	if len(settings.CustomPlugins) > 0 {
+		if applied := tokensaver.ApplyCustomPlugins(settings.CustomPlugins, modelStr, res.Provider, res.Model, req.Body, req.SourceFormat); len(applied) > 0 {
+			e.logBuf.Infof("PLUGINS", "applied %v on %s", applied, modelStr)
 		}
 	}
 

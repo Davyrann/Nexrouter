@@ -1,0 +1,16 @@
+.git
+.github
+*.exe
+nexroute
+nexroute.exe
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.db
+data
+.env
+.env.local
+web/node_modules
+web/dist
+internal/web/dist/*
+!internal/web/dist/.gitkeep
