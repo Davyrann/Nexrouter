@@ -75,6 +75,10 @@ func main() {
 	logBuf := telemetry.NewLogBuffer(telemetry.DefaultLogBufferCap)
 	usageHub := telemetry.NewUsageHub(db)
 	engine := router.NewEngine(cfg, db, keyMgr, usageHub, logBuf)
+	workerCtx, workerCancel := context.WithCancel(context.Background())
+	defer workerCancel()
+	engine.StartOAuthRefresher(workerCtx)
+	defer engine.StopOAuthRefresher()
 
 	webFS, err := web.FS()
 	if err != nil {
@@ -118,6 +122,8 @@ func main() {
 		}
 	case sig := <-sigCh:
 		logBuf.Infof("SYSTEM", "received %s, shutting down gracefully", sig)
+		workerCancel()
+		engine.StopOAuthRefresher()
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
 		if err := httpServer.Shutdown(ctx); err != nil {

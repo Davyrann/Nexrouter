@@ -16,7 +16,6 @@ import (
 	"golang.org/x/net/proxy"
 
 	"nexroute/internal/catalog"
-	"nexroute/internal/oauth"
 	"nexroute/internal/storage"
 	"nexroute/internal/translator"
 )
@@ -254,42 +253,7 @@ func buildUpstreamChatURL(baseURL, wireFormat, model string, stream bool) string
 }
 
 func (e *Engine) ensureFreshOAuthToken(ctx context.Context, conn *storage.ProviderConnection) {
-	if conn == nil || strings.TrimSpace(conn.RefreshToken) == "" {
-		return
-	}
-	if !strings.EqualFold(conn.AuthType, "oauth") && conn.AuthType != "" {
-		return
-	}
-	needsRefresh := false
-	if strings.TrimSpace(conn.AccessToken) == "" {
-		needsRefresh = true
-	} else if conn.ExpiresAt != "" {
-		if exp, err := time.Parse(time.RFC3339, conn.ExpiresAt); err == nil {
-			if time.Until(exp) <= 5*time.Minute {
-				needsRefresh = true
-			}
-		}
-	}
-	if !needsRefresh {
-		return
-	}
-	res, err := oauth.RefreshConnectionToken(ctx, *conn)
-	if err != nil || res == nil || strings.TrimSpace(res.AccessToken) == "" {
-		return
-	}
-	conn.AccessToken = res.AccessToken
-	if res.RefreshToken != "" {
-		conn.RefreshToken = res.RefreshToken
-	}
-	if res.IDToken != "" {
-		conn.IDToken = res.IDToken
-	}
-	if res.ExpiresIn > 0 {
-		conn.ExpiresAt = time.Now().UTC().Add(time.Duration(res.ExpiresIn) * time.Second).Format(time.RFC3339)
-	}
-	if e.db != nil {
-		_, _ = e.db.UpdateProviderConnection(*conn)
-	}
+	_, _ = e.refreshOAuthConnection(ctx, conn, onDemandOAuthRefreshLead)
 }
 
 func resolveEffectiveBaseURL(provider, baseURL, model string, conn *storage.ProviderConnection) string {

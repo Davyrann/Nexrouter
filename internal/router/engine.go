@@ -53,6 +53,7 @@ type Engine struct {
 	quotaCache     *quotaCacheStore
 	proxyHarvester *proxyHarvesterEngine
 	proxyScanner   *proxyAutoScanner
+	oauthRefresher *oauthRefresher
 	proxyRR        atomic.Uint64
 }
 
@@ -86,6 +87,7 @@ func NewEngine(
 		quotaCache:     newQuotaCacheStore(),
 		proxyHarvester: newProxyHarvesterEngine(),
 		proxyScanner:   newProxyAutoScanner(),
+		oauthRefresher: newOAuthRefresher(),
 	}
 }
 
