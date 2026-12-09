@@ -82,10 +82,10 @@ func (s *Server) handleEventsStream(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	sendHealth()
-
 	ch, unsub := s.liveEvents.Subscribe()
 	defer unsub()
+
+	sendHealth()
 
 	ticker := time.NewTicker(8 * time.Second)
 	defer ticker.Stop()

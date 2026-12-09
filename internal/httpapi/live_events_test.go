@@ -18,7 +18,7 @@ func TestLiveEventsStreamBroadcastsMutations(t *testing.T) {
 	ts := httptest.NewServer(srv)
 	defer ts.Close()
 
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 6*time.Second)
 	defer cancel()
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, ts.URL+"/api/events/stream", nil)
@@ -44,6 +44,23 @@ func TestLiveEventsStreamBroadcastsMutations(t *testing.T) {
 		close(lineCh)
 	}()
 
+	// Wait for the initial health frame so the server subscription is guaranteed active before mutating storage.
+	sawHealth := false
+	deadline := time.After(5 * time.Second)
+	for !sawHealth {
+		select {
+		case line, ok := <-lineCh:
+			if !ok {
+				t.Fatalf("SSE stream closed before initial health event")
+			}
+			if strings.Contains(line, `"engine":"nexroute-go"`) {
+				sawHealth = true
+			}
+		case <-deadline:
+			t.Fatalf("timed out waiting for initial health SSE event")
+		}
+	}
+
 	// Trigger a storage mutation and confirm an SSE change event arrives without polling.
 	if _, err := srv.db.CreateProviderConnection(storage.ProviderConnection{
 		Provider: "openai",
@@ -55,17 +72,12 @@ func TestLiveEventsStreamBroadcastsMutations(t *testing.T) {
 		t.Fatalf("CreateProviderConnection: %v", err)
 	}
 
-	sawHealth := false
 	sawProvidersChange := false
-	deadline := time.After(2 * time.Second)
-	for !(sawHealth && sawProvidersChange) {
+	for !sawProvidersChange {
 		select {
 		case line, ok := <-lineCh:
 			if !ok {
 				t.Fatalf("SSE stream closed before expected events (health=%v providers=%v)", sawHealth, sawProvidersChange)
-			}
-			if strings.Contains(line, `"engine":"nexroute-go"`) {
-				sawHealth = true
 			}
 			if strings.Contains(line, `"topic":"providers"`) {
 				sawProvidersChange = true
