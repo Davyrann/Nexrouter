@@ -1,7 +1,6 @@
 package router
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -370,52 +369,59 @@ func applyUpstreamAuthHeaders(req *http.Request, provider, wireFormat string, co
 
 func (e *Engine) doUpstreamRequest(
 	ctx context.Context,
+	sourceFormat string,
 	res *catalog.Resolution,
 	conn *storage.ProviderConnection,
-	body map[string]any,
+	workBody map[string]any,
+	translatedReq map[string]any,
 	stream bool,
 	settings storage.Settings,
-) (*http.Response, string, error) {
-	e.ensureFreshOAuthToken(ctx, conn)
-	baseURL := resolveEffectiveBaseURL(res.Provider, res.BaseURL, res.Model, conn)
-	if conn != nil && strings.TrimSpace(conn.BaseURL) != "" {
-		baseURL = resolveEffectiveBaseURL(res.Provider, strings.TrimSpace(conn.BaseURL), res.Model, conn)
-	}
-	var provOverride *storage.ProviderOverrideCfg
-	if ov, ok := settings.ProviderOverrides[res.Provider]; ok {
-		provOverride = &ov
-		if strings.TrimSpace(ov.BaseURL) != "" {
-			baseURL = strings.TrimSpace(ov.BaseURL)
+) (*http.Response, string, string, error) {
+	prov := strings.ToLower(strings.TrimSpace(res.Provider))
+	toOpenAIBody := func() map[string]any {
+		if sourceFormat == translator.FormatOpenAI {
+			return workBody
 		}
-	}
-	if baseURL == "" {
-		return nil, "", fmt.Errorf("no base URL configured for provider %q", res.Provider)
-	}
-
-	targetURL := buildUpstreamChatURL(baseURL, res.WireFormat, res.Model, stream)
-	payloadBytes, err := json.Marshal(body)
-	if err != nil {
-		return nil, targetURL, fmt.Errorf("marshal upstream body: %w", err)
-	}
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, targetURL, bytes.NewReader(payloadBytes))
-	if err != nil {
-		return nil, targetURL, err
-	}
-	applyUpstreamAuthHeaders(req, res.Provider, res.WireFormat, conn, provOverride)
-
-	proxyURL, noProxy := e.resolveProxyURL(conn, settings)
-	client := e.httpClient
-	if proxyURL != "" {
-		c, err := buildHTTPClient(proxyURL, noProxy, 0)
-		if err != nil {
-			return nil, targetURL, err
+		if converted, _, err := translator.TranslateRequest(sourceFormat, translator.FormatOpenAI, workBody); err == nil && converted != nil {
+			return converted
 		}
-		client = c
+		return workBody
 	}
 
-	resp, err := client.Do(req)
-	return resp, targetURL, err
+	switch prov {
+	case "aws-quick":
+		return e.executeAWSQuick(ctx, conn, toOpenAIBody(), res.Model, settings)
+	case "kiro":
+		return e.executeKiro(ctx, conn, toOpenAIBody(), res.Model, settings)
+	case "cursor":
+		return e.executeCursor(ctx, conn, toOpenAIBody(), res.Model, settings)
+	case "windsurf":
+		return e.executeWindsurf(ctx, conn, toOpenAIBody(), res.Model, settings)
+	case "trae":
+		return e.executeTrae(ctx, conn, toOpenAIBody(), res.Model, settings)
+	case "zed":
+		return e.executeZed(ctx, conn, toOpenAIBody(), res.Model, settings)
+	case "qoder", "qoder-cn":
+		return e.executeQoder(ctx, conn, toOpenAIBody(), res.Model, settings)
+	case "commandcode":
+		return e.executeCommandCode(ctx, conn, toOpenAIBody(), res.Model, settings)
+	case "gptme":
+		return e.executeGPTMe(ctx, conn, toOpenAIBody(), res.Model, settings)
+	case "arena-ai":
+		return e.executeArenaAI(ctx, conn, toOpenAIBody(), res.Model, settings)
+	case "kimi-web":
+		return e.executeKimiWeb(ctx, conn, toOpenAIBody(), res.Model, settings)
+	case "gemini-web":
+		return e.executeGeminiWeb(ctx, conn, toOpenAIBody(), res.Model, settings)
+	case "antigravity", "gemini-cli":
+		return e.executeCloudCodeAssist(ctx, res, conn, translatedReq, stream, settings)
+	case "vertex", "vertex-partner":
+		return e.executeVertex(ctx, res, conn, translatedReq, stream, settings)
+	case "github":
+		return e.executeGitHubCopilot(ctx, res, conn, toOpenAIBody(), stream, settings)
+	default:
+		return e.executeSpecializedHTTP(ctx, res, conn, toOpenAIBody(), translatedReq, stream, settings)
+	}
 }
 
 func buildUpstreamModelsURL(baseURL, wireFormat string) string {
@@ -538,142 +544,6 @@ func (e *Engine) FetchUpstreamModels(ctx context.Context, providerOrNodeID strin
 	return extractModelIDsFromPayload(bodyBytes), nil
 }
 
-// TestProviderConnection executes a live upstream connectivity check for POST /api/providers/:id/test.
-func (e *Engine) TestProviderConnection(ctx context.Context, conn storage.ProviderConnection) ProviderTestResult {
-	e.ensureFreshOAuthToken(ctx, &conn)
-	settings, _ := e.db.GetSettings()
-	baseURL := resolveEffectiveBaseURL(conn.Provider, strings.TrimSpace(conn.BaseURL), "", &conn)
-	wireFormat := translator.FormatOpenAI
-
-	if cp, ok := catalog.GetProvider(conn.Provider); ok {
-		if baseURL == "" {
-			baseURL = cp.BaseURL
-		}
-		wireFormat = cp.WireFormat
-	} else if node, err := e.db.GetProviderNode(conn.Provider); err == nil && node != nil {
-		if baseURL == "" {
-			baseURL = node.BaseURL
-		}
-		if node.Type == "anthropic-compatible" {
-			wireFormat = translator.FormatClaude
-		}
-	}
-	if ov, ok := settings.ProviderOverrides[conn.Provider]; ok && strings.TrimSpace(ov.BaseURL) != "" && strings.TrimSpace(conn.BaseURL) == "" {
-		baseURL = strings.TrimSpace(ov.BaseURL)
-	}
-
-	nowStr := time.Now().UTC().Format(time.RFC3339)
-	if baseURL == "" {
-		return ProviderTestResult{
-			OK:        false,
-			Valid:     false,
-			Status:    400,
-			Message:   "No base URL configured for provider",
-			Error:     "No base URL configured for provider",
-			Diagnosis: &TestDiagnosis{Type: "config_error", Source: "local", Code: 400, Message: "No base URL configured"},
-			TestedAt:  nowStr,
-		}
-	}
-
-	probeURL := buildUpstreamModelsURL(baseURL, wireFormat)
-
-	proxyURL, noProxy := e.resolveProxyURL(&conn, settings)
-	client, err := buildHTTPClient(proxyURL, noProxy, 12*time.Second)
-	if err != nil {
-		return ProviderTestResult{
-			OK:        false,
-			Valid:     false,
-			Status:    400,
-			Message:   err.Error(),
-			Error:     err.Error(),
-			Diagnosis: &TestDiagnosis{Type: "proxy_error", Source: "local", Code: 400, Message: err.Error()},
-			TestedAt:  nowStr,
-		}
-	}
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, probeURL, nil)
-	if err != nil {
-		return ProviderTestResult{
-			OK:       false,
-			Valid:    false,
-			Status:   500,
-			Message:  err.Error(),
-			Error:    err.Error(),
-			TestedAt: nowStr,
-		}
-	}
-	applyUpstreamAuthHeaders(req, conn.Provider, wireFormat, &conn, nil)
-
-	start := time.Now()
-	resp, err := client.Do(req)
-	latency := time.Since(start).Milliseconds()
-	if err != nil {
-		conn.TestStatus = "error"
-		conn.LastError = err.Error()
-		_, _ = e.db.UpdateProviderConnection(conn)
-		return ProviderTestResult{
-			OK:        false,
-			Valid:     false,
-			Status:    502,
-			LatencyMs: latency,
-			Message:   err.Error(),
-			Error:     err.Error(),
-			Diagnosis: &TestDiagnosis{Type: "network_error", Source: "local", Code: 502, Message: err.Error()},
-			TestedAt:  nowStr,
-		}
-	}
-	defer resp.Body.Close()
-
-	bodyBytes, _ := io.ReadAll(io.LimitReader(resp.Body, 256*1024))
-	ok := resp.StatusCode >= 200 && resp.StatusCode < 300
-	modelsFound := 0
-	var diag *TestDiagnosis
-	if ok {
-		modelsFound = len(extractModelIDsFromPayload(bodyBytes))
-		conn.TestStatus = "active"
-		conn.LastError = ""
-		conn.ErrorCode = 0
-	} else {
-		conn.TestStatus = "error"
-		conn.ErrorCode = resp.StatusCode
-		conn.LastError = strings.TrimSpace(string(bodyBytes))
-		if len(conn.LastError) > 200 {
-			conn.LastError = conn.LastError[:200]
-		}
-		dtype := "upstream_error"
-		switch {
-		case resp.StatusCode == 401 || resp.StatusCode == 403:
-			dtype = "upstream_auth_error"
-		case resp.StatusCode == 429:
-			dtype = "upstream_rate_limited"
-		case resp.StatusCode >= 500:
-			dtype = "upstream_unavailable"
-		}
-		diag = &TestDiagnosis{Type: dtype, Source: "upstream", Code: resp.StatusCode, Message: conn.LastError}
-	}
-	_, _ = e.db.UpdateProviderConnection(conn)
-
-	msg := fmt.Sprintf("HTTP %d", resp.StatusCode)
-	if ok && modelsFound > 0 {
-		msg = fmt.Sprintf("Connected (%d models discovered)", modelsFound)
-	} else if !ok && conn.LastError != "" {
-		msg = fmt.Sprintf("HTTP %d: %s", resp.StatusCode, conn.LastError)
-	}
-	errMsg := ""
-	if !ok {
-		errMsg = msg
-	}
-	return ProviderTestResult{
-		OK:          ok,
-		Valid:       ok,
-		Status:      resp.StatusCode,
-		LatencyMs:   latency,
-		Message:     msg,
-		Error:       errMsg,
-		ModelsFound: modelsFound,
-		Diagnosis:   diag,
-		TestedAt:    nowStr,
-	}
-}
+// TestProviderConnection is implemented in provider_test_conn.go.
 
 // TestProxyPool moved to proxy_tools.go to support both HTTP/SOCKS5 tunnels and serverless relays.

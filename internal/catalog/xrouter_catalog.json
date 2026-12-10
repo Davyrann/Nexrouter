@@ -148,7 +148,7 @@
     "category": "oauth",
     "authType": "oauth",
     "wireFormat": "antigravity",
-    "baseUrl": "https://api.example.com",
+    "baseUrl": "https://daily-cloudcode-pa.sandbox.googleapis.com",
     "noAuth": false,
     "models": [
       "gemini-4-carbon-high",
@@ -711,7 +711,7 @@
     "category": "freeTier",
     "authType": "oauth",
     "wireFormat": "openai",
-    "baseUrl": "https://api.example.com",
+    "baseUrl": "https://inference-api.nousresearch.com/v1/chat/completions",
     "noAuth": false,
     "models": [
       "meituan/longcat-2.0:free",
@@ -1745,7 +1745,7 @@
     "category": "oauth",
     "authType": "oauth",
     "wireFormat": "openai-responses",
-    "baseUrl": "https://api.example.com/responses",
+    "baseUrl": "https://cli-chat-proxy.grok.com/v1/responses",
     "noAuth": false,
     "models": [
       "",

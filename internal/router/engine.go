@@ -376,7 +376,7 @@ func (e *Engine) executeSingleTarget(
 		e.logBuf.Infof("ROUTER", "POST %s -> %s/%s fmt=%s->%s stream=%v acc=%s",
 			res.RequestedModel, res.Provider, res.Model, req.SourceFormat, res.WireFormat, clientWantsStream, conn.Name)
 
-		resp, _, callErr := e.doUpstreamRequest(ctx, res, conn, translatedReq, upstreamStream, settings)
+		resp, effectiveFmt, _, callErr := e.doUpstreamRequest(ctx, req.SourceFormat, res, conn, workBody, translatedReq, upstreamStream, settings)
 		if callErr != nil {
 			e.usageHub.FinishRequest(conn.ID, conn.Name, res.Provider, res.Model)
 			if ctx.Err() != nil {
@@ -423,7 +423,7 @@ func (e *Engine) executeSingleTarget(
 					return masked
 				}
 			}
-			streamRes, sErr := translator.TranslateSSEStream(ctx, req.SourceFormat, res.WireFormat, res.RequestedModel, resp.Body, w, hooks)
+			streamRes, sErr := translator.TranslateSSEStream(ctx, req.SourceFormat, effectiveFmt, res.RequestedModel, resp.Body, w, hooks)
 			resp.Body.Close()
 			e.usageHub.FinishRequest(conn.ID, conn.Name, res.Provider, res.Model)
 
@@ -442,8 +442,8 @@ func (e *Engine) executeSingleTarget(
 		var usage translator.Usage
 		var rawRespBytes []byte
 		isSSE := strings.Contains(strings.ToLower(resp.Header.Get("Content-Type")), "text/event-stream")
-		if upstreamStream && isSSE {
-			collected, u, cErr := translator.CollectSSEToJSON(ctx, res.WireFormat, res.RequestedModel, resp.Body)
+		if isSSE {
+			collected, u, cErr := translator.CollectSSEToJSON(ctx, effectiveFmt, res.RequestedModel, resp.Body)
 			resp.Body.Close()
 			e.usageHub.FinishRequest(conn.ID, conn.Name, res.Provider, res.Model)
 			if cErr != nil {
@@ -460,8 +460,8 @@ func (e *Engine) executeSingleTarget(
 			if err := json.Unmarshal(rawRespBytes, &upJSON); err != nil {
 				return targetAttempt{Status: http.StatusBadGateway, ErrorMsg: fmt.Sprintf("invalid upstream JSON: %v", err)}
 			}
-			usage = translator.ExtractUsage(res.WireFormat, upJSON)
-			oai, err := translator.TranslateResponse(res.WireFormat, translator.FormatOpenAI, upJSON)
+			usage = translator.ExtractUsage(effectiveFmt, upJSON)
+			oai, err := translator.TranslateResponse(effectiveFmt, translator.FormatOpenAI, upJSON)
 			if err != nil {
 				openaiResp = upJSON
 			} else {

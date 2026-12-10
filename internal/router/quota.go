@@ -18,6 +18,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/google/uuid"
+
 	"nexroute/internal/catalog"
 	"nexroute/internal/storage"
 )
@@ -199,10 +201,12 @@ func (s *quotaCacheStore) invalidate(connID string) {
 // quotaSupportedProviders lists ONLY providers whose upstream APIs expose quota/credit checking.
 var quotaSupportedProviders = map[string]string{
 	"antigravity":         "Antigravity",
+	"aws-quick":           "Amazon Quick",
 	"claude":              "Claude Code",
 	"codebuddy-cn":        "CodeBuddy CN / WorkBuddy",
 	"codebuddy-intl":      "CodeBuddy / WorkBuddy AI",
 	"codex":               "OpenAI Codex",
+	"commandcode":         "Command Code",
 	"cursor":              "Cursor IDE",
 	"freepi":              "FreePI",
 	"gemini-cli":          "Gemini CLI",
@@ -210,6 +214,7 @@ var quotaSupportedProviders = map[string]string{
 	"glm":                 "Zai GLM Coding",
 	"glm-cn":              "Zai GLM CN",
 	"grok-cli":            "Grok CLI",
+	"jetbrains":           "JetBrains AI",
 	"kilocode":            "Kilo Code",
 	"kimi":                "Kimi",
 	"kiro":                "Kiro AI",
@@ -218,6 +223,7 @@ var quotaSupportedProviders = map[string]string{
 	"nous":                "Nous Research",
 	"ollama":              "Ollama Cloud",
 	"opencode-go":         "OpenCode Go",
+	"opencode-zen":        "OpenCode Zen",
 	"openrouter":          "OpenRouter",
 	"qoder":               "Qoder",
 	"qoder-cn":            "Qoder CN",
@@ -459,6 +465,8 @@ func (e *Engine) fetchConnectionQuota(ctx context.Context, conn storage.Provider
 	switch provID {
 	case "antigravity":
 		quotas, plan, fetchErr = fetchAntigravityQuota(reqCtx, client, conn, secret)
+	case "aws-quick":
+		quotas, plan, fetchErr = fetchAWSQuickQuota(reqCtx, client, conn, secret)
 	case "gemini-cli":
 		quotas, plan, fetchErr = fetchGeminiCLIQuota(reqCtx, client, conn, secret)
 	case "claude":
@@ -507,6 +515,12 @@ func (e *Engine) fetchConnectionQuota(ctx context.Context, conn storage.Provider
 		quotas, plan, fetchErr = fetchGrokCLIQuota(reqCtx, client, conn, secret)
 	case "opencode-go":
 		quotas, plan, fetchErr = fetchOpenCodeGoQuota(reqCtx, client, secret)
+	case "opencode-zen":
+		quotas, plan, fetchErr = fetchOpenCodeZenQuota(reqCtx, client, secret)
+	case "commandcode":
+		quotas, plan, fetchErr = fetchCommandCodeQuota(reqCtx, client, secret)
+	case "jetbrains":
+		quotas, plan, fetchErr = fetchJetBrainsQuota(reqCtx, client, conn, secret)
 	case "ollama":
 		quotas, plan, fetchErr = fetchOllamaQuota(reqCtx, client, secret)
 	case "xiaomi-mimo":
@@ -2328,4 +2342,247 @@ func truncateErr(s string) string {
 		return s[:180]
 	}
 	return s
+}
+
+// --- Amazon Quick (xrouter usage/aws-quick.js) ---
+
+func fetchAWSQuickQuota(ctx context.Context, client *http.Client, conn storage.ProviderConnection, token string) ([]QuotaWindow, string, error) {
+	psd := conn.ProviderSpecificData
+	if psd == nil {
+		psd = map[string]any{}
+	}
+	base := strings.TrimRight(strAny(psd["tenantUrl"]), "/")
+	if base == "" {
+		if wh := strings.TrimRight(strAny(psd["wsHost"]), "/"); wh != "" {
+			if strings.HasPrefix(wh, "http://") || strings.HasPrefix(wh, "https://") {
+				base = wh
+			} else {
+				base = "https://" + strings.TrimPrefix(strings.TrimPrefix(wh, "wss://"), "ws://")
+			}
+		}
+	}
+	if base == "" {
+		return nil, "Amazon Quick", fmt.Errorf("missing tenantUrl/wsHost metadata — reconnect Amazon Quick")
+	}
+
+	acctID := strAny(psd["awsAccountId"])
+	payload := map[string]any{
+		"eventType": "getAvailableEntitlementUnits",
+		"eventBody": map[string]any{
+			"getAvailableEntitlementUnits": map[string]any{"awsAccountId": acctID},
+		},
+	}
+	status, body, raw, err := doQuotaJSON(ctx, client, http.MethodPost, base+"/integration/quick-work/qbs-event", map[string]string{
+		"Authorization":               "Bearer " + token,
+		"x-amzn-qs-internal-trace-id": uuid.NewString(),
+	}, payload)
+	if err != nil {
+		return nil, "Amazon Quick", err
+	}
+	if status == http.StatusUnauthorized || status == http.StatusForbidden {
+		return nil, "Amazon Quick", fmt.Errorf("Amazon Quick login expired — please reconnect")
+	}
+	if status < 200 || status >= 300 || body == nil {
+		return nil, "Amazon Quick", fmt.Errorf("HTTP %d: %s", status, truncateErr(raw))
+	}
+
+	evResp, _ := body["eventResponse"].(map[string]any)
+	resp, _ := evResp["getAvailableEntitlementUnitsResponse"].(map[string]any)
+	if resp == nil {
+		return []QuotaWindow{}, "Amazon Quick", nil
+	}
+
+	now := time.Now()
+	nextMonth := time.Date(now.Year(), now.Month()+1, 1, 0, 0, 0, 0, now.Location()).UTC().Format(time.RFC3339)
+
+	var out []QuotaWindow
+	seen := map[string]bool{}
+	if ents, ok := resp["entitlements"].([]any); ok {
+		for _, item := range ents {
+			em, ok := item.(map[string]any)
+			if !ok {
+				continue
+			}
+			totalMins, _ := numVal(em["numMinsProvisioned"])
+			availMins, _ := numVal(em["numMinsAvailable"])
+			key := fmt.Sprintf("%.2f|%.2f", totalMins, availMins)
+			if seen[key] {
+				continue
+			}
+			seen[key] = true
+			unitType := strAny(em["unitType"])
+			label := strings.ReplaceAll(strings.TrimSuffix(unitType, "_UNIT"), "_", " ")
+			switch unitType {
+			case "AUTOMATION_AGENT_HOUR_UNIT":
+				label = "Agent hours"
+			case "RESEARCH_AGENT_HOUR_UNIT":
+				label = "Research hours"
+			}
+			if label == "" {
+				label = "Usage"
+			}
+			usedHrs := math.Round(math.Max(0, totalMins-availMins)/60*100) / 100
+			totalHrs := math.Round(totalMins/60*100) / 100
+			w := makePercentWindow(strings.ToLower(unitType), label, usedHrs, totalHrs, "hrs", nextMonth)
+			if totalMins <= 0 {
+				w.Unlimited = true
+				w.RemainingPercent = 100
+			}
+			out = append(out, w)
+		}
+	}
+	plan := "Amazon Quick"
+	if sub, ok := resp["subscriptionMetadata"].(map[string]any); ok {
+		if st := strAny(sub["subscriptionType"]); st != "" {
+			plan = strings.ReplaceAll(strings.ToLower(st), "_", " ")
+		}
+	}
+	return out, plan, nil
+}
+
+// --- OpenCode Zen (xrouter usage/opencode-zen.js) ---
+
+func fetchOpenCodeZenQuota(ctx context.Context, client *http.Client, token string) ([]QuotaWindow, string, error) {
+	status, body, raw, err := doQuotaJSON(ctx, client, http.MethodGet, "https://opencode.ai/inference/v1/usage", map[string]string{
+		"Authorization": "Bearer " + token,
+	}, nil)
+	if err != nil {
+		return nil, "OpenCode Zen", err
+	}
+	if status < 200 || status >= 300 || body == nil {
+		return nil, "OpenCode Zen", fmt.Errorf("HTTP %d: %s", status, truncateErr(raw))
+	}
+	usage, _ := body["usage"].(map[string]any)
+	if usage == nil {
+		return []QuotaWindow{}, "OpenCode Zen", nil
+	}
+	var out []QuotaWindow
+	for _, spec := range []struct {
+		key   string
+		label string
+	}{
+		{"rolling", "Rolling"},
+		{"weekly", "Weekly"},
+		{"monthly", "Monthly"},
+	} {
+		qm, ok := usage[spec.key].(map[string]any)
+		if !ok {
+			continue
+		}
+		if pct, ok := numVal(qm["percent"]); ok {
+			used := math.Max(0, math.Min(100, pct))
+			out = append(out, makePercentWindow(spec.key, spec.label, used, 100, "%", normalizeResetISO(qm["resetsAt"])))
+		}
+	}
+	return out, "OpenCode Zen", nil
+}
+
+// --- Command Code (xrouter usage/commandcode.js) ---
+
+func fetchCommandCodeQuota(ctx context.Context, client *http.Client, token string) ([]QuotaWindow, string, error) {
+	hdrs := map[string]string{"Authorization": "Bearer " + token}
+	st, whoami, raw, err := doQuotaJSON(ctx, client, http.MethodGet, "https://api.commandcode.ai/alpha/whoami?limits=1", hdrs, nil)
+	if err != nil {
+		return nil, "Command Code", err
+	}
+	if st < 200 || st >= 300 || whoami == nil {
+		return nil, "Command Code", fmt.Errorf("HTTP %d: %s", st, truncateErr(raw))
+	}
+	orgID := ""
+	if org, ok := whoami["org"].(map[string]any); ok {
+		orgID = strAny(org["id"])
+	}
+	q := ""
+	if orgID != "" {
+		q = "?orgId=" + url.QueryEscape(orgID)
+	}
+	stC, creditsBody, _, err := doQuotaJSON(ctx, client, http.MethodGet, "https://api.commandcode.ai/alpha/billing/credits"+q, hdrs, nil)
+	if err != nil || stC < 200 || stC >= 300 {
+		return nil, "Command Code", fmt.Errorf("credits API failed (HTTP %d)", stC)
+	}
+	_, subsBody, _, _ := doQuotaJSON(ctx, client, http.MethodGet, "https://api.commandcode.ai/alpha/billing/subscriptions"+q, hdrs, nil)
+
+	plan := "Command Code"
+	planCap := 0.0
+	resetAt := ""
+	if subsBody != nil {
+		if d, ok := subsBody["data"].(map[string]any); ok {
+			pid := strAny(d["planId"])
+			resetAt = normalizeResetISO(d["currentPeriodEnd"])
+			caps := map[string]float64{
+				"individual-go": 10, "individual-goat": 70, "individual-pro": 30,
+				"individual-pro-v1": 80, "individual-provider": 15, "individual-max": 150,
+				"individual-ultra": 300, "teams-pro": 40,
+			}
+			if c, ok := caps[pid]; ok {
+				planCap = c
+			}
+			if pid != "" {
+				plan = pid
+			}
+		}
+	}
+	cMap, _ := creditsBody["credits"].(map[string]any)
+	mCred, _ := numVal(cMap["monthlyCredits"])
+	pCred, _ := numVal(cMap["purchasedCredits"])
+	fCred, _ := numVal(cMap["freeCredits"])
+	rem := mCred + pCred + fCred
+	total := rem
+	used := 0.0
+	if planCap > 0 {
+		total = planCap
+		used = math.Max(0, planCap-rem)
+	}
+	w := makePercentWindow("credits", "Credits", used, total, "USD", resetAt)
+	if planCap <= 0 {
+		w.Unlimited = true
+		w.RemainingPercent = 100
+	}
+	out := []QuotaWindow{w}
+	if wl, ok := creditsBody["windowLimits"].(map[string]any); ok {
+		for _, spec := range []struct {
+			key   string
+			label string
+		}{
+			{"fiveHour", "Session (5h)"},
+			{"weekly", "Weekly"},
+		} {
+			if wm, ok := wl[spec.key].(map[string]any); ok {
+				u, _ := numVal(wm["used"])
+				c, _ := numVal(wm["cap"])
+				if c > 0 || u > 0 {
+					out = append(out, makePercentWindow(spec.key, spec.label, u, c, "", normalizeResetISO(wm["resetAt"])))
+				}
+			}
+		}
+	}
+	return out, plan, nil
+}
+
+// --- JetBrains AI / Grazie (xrouter usage/jetbrains.js) ---
+
+func fetchJetBrainsQuota(ctx context.Context, client *http.Client, conn storage.ProviderConnection, token string) ([]QuotaWindow, string, error) {
+	jwt := token
+	if conn.ProviderSpecificData != nil {
+		jwt = firstNonEmptyStr(strAny(conn.ProviderSpecificData["grazieJwt"]), jwt)
+	}
+	status, _, raw, err := doQuotaJSON(ctx, client, http.MethodGet, "https://api.jetbrains.ai/user/v5/llm/openai/v1/models", map[string]string{
+		"Grazie-Authenticate-JWT": jwt,
+		"Grazie-Agent":            `{"name":"Pulse","version":"1"}`,
+	}, nil)
+	if err != nil {
+		return nil, "JetBrains AI (Grazie Lite)", err
+	}
+	if status == http.StatusUnauthorized || status == http.StatusForbidden {
+		return nil, "JetBrains AI (Grazie Lite)", fmt.Errorf("token expired or revoked (HTTP %d)", status)
+	}
+	if status < 200 || status >= 300 {
+		return nil, "JetBrains AI (Grazie Lite)", fmt.Errorf("HTTP %d: %s", status, truncateErr(raw))
+	}
+	return []QuotaWindow{{
+		ID:               "gpt-6-luna",
+		Label:            "GPT-6 Luna (Unlimited)",
+		Unlimited:        true,
+		RemainingPercent: 100,
+	}}, "JetBrains AI (Grazie Lite)", nil
 }
