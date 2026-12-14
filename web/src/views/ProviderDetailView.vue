@@ -46,6 +46,7 @@ import CursorAuthModal from "@/components/provider/CursorAuthModal.vue";
 import ZedAuthModal from "@/components/provider/ZedAuthModal.vue";
 import GitLabAuthModal from "@/components/provider/GitLabAuthModal.vue";
 import XiaomiMimoAuthModal from "@/components/provider/XiaomiMimoAuthModal.vue";
+import AdcodeAuthModal from "@/components/provider/AdcodeAuthModal.vue";
 import IFlowCookieModal from "@/components/provider/IFlowCookieModal.vue";
 import BulkOAuthImportModal from "@/components/provider/BulkOAuthImportModal.vue";
 import NoAuthProxyCard from "@/components/provider/NoAuthProxyCard.vue";
@@ -119,6 +120,7 @@ const showCursorModal = ref(false);
 const showZedModal = ref(false);
 const showGitLabModal = ref(false);
 const showXiaomiMimoModal = ref(false);
+const showAdcodeModal = ref(false);
 const showIFlowCookieModal = ref(false);
 const showBulkOAuthModal = ref(false);
 const savingConn = ref(false);
@@ -331,7 +333,7 @@ const supportsBulkOAuthImport = computed(
 
 const supportsReconnect = computed(() => {
   if (!isOAuthProvider.value) return false;
-  return !["kiro", "cursor", "zed", "gitlab", "xiaomi-mimo"].includes(providerId.value);
+  return !["kiro", "cursor", "zed", "gitlab", "xiaomi-mimo", "adcode"].includes(providerId.value);
 });
 
 const oauthButtonLabel = computed(() => {
@@ -619,6 +621,9 @@ function openOAuthConnectModal(reconnectId: string | null = null) {
       break;
     case "xiaomi-mimo":
       showXiaomiMimoModal.value = true;
+      break;
+    case "adcode":
+      showAdcodeModal.value = true;
       break;
     default:
       showOAuthModal.value = true;
@@ -2231,6 +2236,12 @@ async function copyModelId(id: string) {
     <XiaomiMimoAuthModal
       :open="showXiaomiMimoModal"
       @close="showXiaomiMimoModal = false"
+      @success="loadAll"
+    />
+
+    <AdcodeAuthModal
+      :open="showAdcodeModal"
+      @close="showAdcodeModal = false"
       @success="loadAll"
     />
 

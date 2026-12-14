@@ -966,3 +966,110 @@ func pollMiniMaxToken(ctx context.Context, spec ProviderSpec, deviceCode, codeVe
 		},
 	}, nil
 }
+
+// ---------- OpenCode Console (OpenCode Go / OpenCode Zen) ----------
+
+const opencodeConsoleServer = "https://opencode.ai/console"
+const opencodeConsoleUA = "opencode/1.18.31"
+
+func opencodeAbsoluteURL(val, server string) string {
+	v := strings.TrimSpace(val)
+	if v == "" {
+		return ""
+	}
+	if strings.HasPrefix(v, "http://") || strings.HasPrefix(v, "https://") {
+		return v
+	}
+	return strings.TrimRight(server, "/") + "/" + strings.TrimLeft(v, "/")
+}
+
+func requestOpenCodeDeviceCode(ctx context.Context, spec ProviderSpec) (*DeviceCodeData, error) {
+	status, data, raw, err := doJSONRequest(ctx, http.MethodPost, spec.DeviceCodeURL, map[string]string{
+		"User-Agent": opencodeConsoleUA,
+	}, map[string]any{
+		"client_id":          spec.ClientID,
+		"supports_org_scope": true,
+	}, 20*time.Second)
+	if err != nil {
+		return nil, err
+	}
+	if status < 200 || status >= 300 || strVal(data["device_code"]) == "" {
+		return nil, fmt.Errorf("OpenCode device sign-in failed (HTTP %d): %s", status, raw)
+	}
+	vURI := opencodeAbsoluteURL(strVal(data["verification_uri"]), opencodeConsoleServer)
+	vComplete := opencodeAbsoluteURL(firstNonEmpty(strVal(data["verification_uri_complete"]), vURI), opencodeConsoleServer)
+	return &DeviceCodeData{
+		DeviceCode:              strVal(data["device_code"]),
+		UserCode:                strVal(data["user_code"]),
+		VerificationURI:         vURI,
+		VerificationURIComplete: vComplete,
+		ExpiresIn:               firstPositive(intVal(data["expires_in"]), 600),
+		Interval:                firstPositive(intVal(data["interval"]), 5),
+	}, nil
+}
+
+func pollOpenCodeToken(ctx context.Context, spec ProviderSpec, deviceCode string) (*PollResult, error) {
+	status, data, raw, err := doJSONRequest(ctx, http.MethodPost, spec.TokenURL, map[string]string{
+		"User-Agent": opencodeConsoleUA,
+	}, map[string]any{
+		"grant_type":  "urn:ietf:params:oauth:grant-type:device_code",
+		"device_code": deviceCode,
+		"client_id":   spec.ClientID,
+	}, 20*time.Second)
+	if err != nil {
+		return &PollResult{Success: false, Pending: true, Error: "poll_failed", ErrorDescription: err.Error()}, nil
+	}
+	if errCode := strVal(data["error"]); errCode != "" {
+		return &PollResult{
+			Success:          false,
+			Pending:          errCode == "authorization_pending" || errCode == "slow_down",
+			Error:            errCode,
+			ErrorDescription: strVal(data["error_description"]),
+		}, nil
+	}
+	if status < 200 || status >= 300 || strVal(data["access_token"]) == "" {
+		return &PollResult{
+			Success:          false,
+			Error:            fmt.Sprintf("HTTP %d", status),
+			ErrorDescription: raw,
+		}, nil
+	}
+
+	accessTok := strVal(data["access_token"])
+	hdrs := map[string]string{
+		"Authorization": "Bearer " + accessTok,
+		"User-Agent":    opencodeConsoleUA,
+	}
+	var userEmail, accountID, orgID, orgName string
+	if st, user, _, uErr := doJSONRequest(ctx, http.MethodGet, opencodeConsoleServer+"/api/user", hdrs, nil, 10*time.Second); uErr == nil && st >= 200 && st < 300 {
+		userEmail = strVal(user["email"])
+		accountID = strVal(user["id"])
+	}
+
+	psd := map[string]any{
+		"authMethod": "oauth",
+		"server":     opencodeConsoleServer,
+	}
+	if accountID != "" {
+		psd["accountId"] = accountID
+	}
+	if oid := strVal(data["org_id"]); oid != "" {
+		orgID = oid
+		psd["orgId"] = orgID
+	}
+	if orgName != "" {
+		psd["orgName"] = orgName
+	}
+
+	return &PollResult{
+		Success: true,
+		Tokens: &TokenResult{
+			AccessToken:          accessTok,
+			RefreshToken:         strVal(data["refresh_token"]),
+			ExpiresIn:            firstPositive(intVal(data["expires_in"]), 3600),
+			Email:                userEmail,
+			DisplayName:          userEmail,
+			ProviderSpecificData: psd,
+		},
+	}, nil
+}

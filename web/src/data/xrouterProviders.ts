@@ -3,7 +3,8 @@ export type ProviderCategory = "oauth" | "free" | "freeTier" | "webCookie" | "ap
 
 export interface ProviderRegionOption {
   id: string;
-  name: string;
+  name?: string;
+  label?: string;
   baseUrl?: string;
 }
 
@@ -44,6 +45,44 @@ export interface XrouterProviderMeta {
 
 export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
   {
+    "id": "adcode",
+    "name": "ADCode",
+    "alias": "adc",
+    "aliases": [
+      "adcode",
+      "tagflow"
+    ],
+    "category": "oauth",
+    "authType": "oauth",
+    "authModes": [
+      "oauth"
+    ],
+    "color": "#2563EB",
+    "textIcon": "AD",
+    "website": "https://adcode.bluethenics.com",
+    "apiKeyUrl": "https://adcode.bluethenics.com",
+    "baseUrl": "https://adcode.bluethenics.com/v1/ai/tagflow/chat/completions",
+    "wireFormat": "openai",
+    "priority": 35,
+    "noAuth": false,
+    "hidden": false,
+    "deprecated": false,
+    "notice": {
+      "text": "ADCode / Tagflow account (Firebase email/password login, registration, or refresh token).",
+      "signupUrl": "https://adcode.bluethenics.com"
+    },
+    "serviceKinds": [
+      "llm"
+    ],
+    "authHint": "Sign in with ADCode account or paste Firebase refresh token",
+    "modelsCount": 3,
+    "sampleModels": [
+      "heabsy-3-5-sonnet",
+      "heabsy-3-7-sonnet",
+      "tagflow-code-27b"
+    ]
+  },
+  {
     "id": "agnes",
     "name": "Agnes AI",
     "alias": "agnes",
@@ -79,39 +118,6 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
     ]
   },
   {
-    "id": "alicode-intl",
-    "name": "Alibaba Coding",
-    "alias": "alicode-intl",
-    "category": "apikey",
-    "authType": "apikey",
-    "color": "#FF6A00",
-    "textIcon": "ALi",
-    "website": "https://www.alibabacloud.com/product/coding",
-    "apiKeyUrl": "https://www.alibabacloud.com/product/coding",
-    "baseUrl": "https://coding-intl.dashscope.aliyuncs.com/v1/chat/completions",
-    "wireFormat": "openai",
-    "priority": 10,
-    "noAuth": false,
-    "hidden": false,
-    "deprecated": false,
-    "notice": {
-      "apiKeyUrl": "https://www.alibabacloud.com/product/coding"
-    },
-    "serviceKinds": [
-      "llm"
-    ],
-    "authHint": "",
-    "modelsCount": 7,
-    "sampleModels": [
-      "qwen3.5-plus",
-      "kimi-k2.5",
-      "glm-5",
-      "MiniMax-M2.5",
-      "qwen3-coder-next",
-      "qwen3-coder-plus"
-    ]
-  },
-  {
     "id": "alicode",
     "name": "Alibaba",
     "alias": "alicode",
@@ -142,6 +148,39 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
       "MiniMax-M2.5",
       "qwen3-max-2026-01-23",
       "qwen3-coder-next"
+    ]
+  },
+  {
+    "id": "alicode-intl",
+    "name": "Alibaba Coding",
+    "alias": "alicode-intl",
+    "category": "apikey",
+    "authType": "apikey",
+    "color": "#FF6A00",
+    "textIcon": "ALi",
+    "website": "https://www.alibabacloud.com/product/coding",
+    "apiKeyUrl": "https://www.alibabacloud.com/product/coding",
+    "baseUrl": "https://coding-intl.dashscope.aliyuncs.com/v1/chat/completions",
+    "wireFormat": "openai",
+    "priority": 10,
+    "noAuth": false,
+    "hidden": false,
+    "deprecated": false,
+    "notice": {
+      "apiKeyUrl": "https://www.alibabacloud.com/product/coding"
+    },
+    "serviceKinds": [
+      "llm"
+    ],
+    "authHint": "",
+    "modelsCount": 7,
+    "sampleModels": [
+      "qwen3.5-plus",
+      "kimi-k2.5",
+      "glm-5",
+      "MiniMax-M2.5",
+      "qwen3-coder-next",
+      "qwen3-coder-plus"
     ]
   },
   {
@@ -251,13 +290,12 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
     "textIcon": "AN",
     "website": "https://antigravity.google",
     "apiKeyUrl": "https://antigravity.google",
-    "baseUrl": "https://api.example.com",
+    "baseUrl": "https://cloudcode-pa.googleapis.com",
     "wireFormat": "antigravity",
     "priority": 20,
     "noAuth": false,
     "hidden": false,
-    "deprecated": true,
-    "deprecationNotice": "Using unofficial OAuth carries risk of account restrictions. Proceed at your own discretion.",
+    "deprecated": false,
     "notice": {
       "signupUrl": "https://antigravity.google"
     },
@@ -316,7 +354,7 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
   {
     "id": "arena-ai",
     "name": "Arena AI",
-    "alias": "arena",
+    "alias": "arena-ai",
     "aliases": [
       "arena",
       "lmsys",
@@ -354,7 +392,7 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
   {
     "id": "assemblyai",
     "name": "AssemblyAI",
-    "alias": "aai",
+    "alias": "assemblyai",
     "aliases": [
       "aai"
     ],
@@ -444,6 +482,40 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
     "hasProviderSpecificData": true,
     "modelsCount": 0,
     "sampleModels": []
+  },
+  {
+    "id": "aws-quick",
+    "name": "Amazon Quick",
+    "alias": "aq",
+    "category": "oauth",
+    "authType": "oauth",
+    "authModes": [
+      "oauth"
+    ],
+    "color": "#FF9900",
+    "textIcon": "AW",
+    "website": "https://quick.aws.com",
+    "apiKeyUrl": "https://quick.aws.com",
+    "baseUrl": "",
+    "wireFormat": "openai",
+    "priority": 10,
+    "noAuth": false,
+    "hidden": false,
+    "deprecated": false,
+    "notice": {
+      "signupUrl": "https://quick.aws.com"
+    },
+    "serviceKinds": [
+      "llm"
+    ],
+    "authHint": "",
+    "modelsCount": 4,
+    "sampleModels": [
+      "fast",
+      "balanced",
+      "smart",
+      "advanced"
+    ]
   },
   {
     "id": "azure",
@@ -585,7 +657,7 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
   {
     "id": "black-forest-labs",
     "name": "Black Forest Labs",
-    "alias": "bfl",
+    "alias": "black-forest-labs",
     "aliases": [
       "bfl"
     ],
@@ -621,7 +693,7 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
   {
     "id": "blackbox",
     "name": "Blackbox AI",
-    "alias": "bb",
+    "alias": "blackbox",
     "aliases": [
       "bb"
     ],
@@ -703,7 +775,7 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
     "textIcon": "BR",
     "website": "https://brave.com/search/api",
     "apiKeyUrl": "https://api-dashboard.search.brave.com/app/keys",
-    "baseUrl": "",
+    "baseUrl": "https://api.search.brave.com/res/v1",
     "wireFormat": "openai",
     "priority": 999,
     "noAuth": false,
@@ -722,7 +794,7 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
   {
     "id": "byteplus",
     "name": "BytePlus ModelArk",
-    "alias": "bpm",
+    "alias": "byteplus",
     "aliases": [
       "bpm"
     ],
@@ -818,7 +890,7 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
   {
     "id": "chatgpt-web",
     "name": "ChatGPT Web",
-    "alias": "cgw",
+    "alias": "chatgpt-web",
     "aliases": [
       "cgw",
       "chatgpt-cookie"
@@ -855,7 +927,7 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
   {
     "id": "chutes",
     "name": "Chutes AI",
-    "alias": "ch",
+    "alias": "chutes",
     "aliases": [
       "ch"
     ],
@@ -882,9 +954,42 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
     "sampleModels": []
   },
   {
+    "id": "claude",
+    "name": "Claude Code",
+    "alias": "cc",
+    "category": "oauth",
+    "authType": "oauth",
+    "color": "#D97757",
+    "textIcon": "CL",
+    "website": "https://claude.ai",
+    "apiKeyUrl": "https://claude.ai",
+    "baseUrl": "https://api.anthropic.com/v1/messages",
+    "wireFormat": "claude",
+    "priority": 10,
+    "noAuth": false,
+    "hidden": false,
+    "deprecated": false,
+    "notice": {
+      "signupUrl": "https://claude.ai"
+    },
+    "serviceKinds": [
+      "llm"
+    ],
+    "authHint": "",
+    "modelsCount": 9,
+    "sampleModels": [
+      "claude-opus-5-5",
+      "claude-opus-5",
+      "claude-fable-5-2",
+      "claude-fable-5-1",
+      "claude-fable-5",
+      "claude-sonnet-5-5"
+    ]
+  },
+  {
     "id": "claude-web",
     "name": "Claude Web",
-    "alias": "cw",
+    "alias": "claude-web",
     "aliases": [
       "cw",
       "claude-cookie"
@@ -916,40 +1021,6 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
       "claude-fable-5-1",
       "claude-3-5-sonnet",
       "claude-3-5-haiku"
-    ]
-  },
-  {
-    "id": "claude",
-    "name": "Claude Code",
-    "alias": "cc",
-    "category": "oauth",
-    "authType": "oauth",
-    "color": "#D97757",
-    "textIcon": "CL",
-    "website": "https://claude.ai",
-    "apiKeyUrl": "https://claude.ai",
-    "baseUrl": "https://api.anthropic.com/v1/messages",
-    "wireFormat": "claude",
-    "priority": 10,
-    "noAuth": false,
-    "hidden": false,
-    "deprecated": true,
-    "deprecationNotice": "Using unofficial OAuth carries risk of account restrictions. Proceed at your own discretion.",
-    "notice": {
-      "signupUrl": "https://claude.ai"
-    },
-    "serviceKinds": [
-      "llm"
-    ],
-    "authHint": "",
-    "modelsCount": 9,
-    "sampleModels": [
-      "claude-opus-5-5",
-      "claude-opus-5",
-      "claude-fable-5-2",
-      "claude-fable-5-1",
-      "claude-fable-5",
-      "claude-sonnet-5-5"
     ]
   },
   {
@@ -1001,7 +1072,7 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
     "color": "#5B9BD5",
     "textIcon": "CP",
     "website": "https://cline.bot",
-    "apiKeyUrl": "https://app.cline.bot",
+    "apiKeyUrl": "https://cline.bot",
     "baseUrl": "https://api.cline.bot/api/v1/chat/completions",
     "wireFormat": "openai",
     "priority": 85,
@@ -1028,7 +1099,7 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
   {
     "id": "cloudflare-ai",
     "name": "Cloudflare",
-    "alias": "cf",
+    "alias": "cloudflare-ai",
     "aliases": [
       "cf"
     ],
@@ -1164,8 +1235,7 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
     "priority": 30,
     "noAuth": false,
     "hidden": false,
-    "deprecated": true,
-    "deprecationNotice": "Using unofficial OAuth carries risk of account restrictions. Proceed at your own discretion.",
+    "deprecated": false,
     "notice": {
       "signupUrl": "https://chatgpt.com/codex"
     },
@@ -1223,7 +1293,7 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
     "color": "#4CAF50",
     "textIcon": "CF",
     "website": "https://github.com/comfyanonymous/ComfyUI",
-    "apiKeyUrl": "",
+    "apiKeyUrl": "https://github.com/comfyanonymous/ComfyUI",
     "baseUrl": "http://localhost:8188",
     "wireFormat": "openai",
     "priority": 120,
@@ -1243,7 +1313,7 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
   {
     "id": "commandcode",
     "name": "Command Code",
-    "alias": "cmc",
+    "alias": "commandcode",
     "aliases": [
       "cmc"
     ],
@@ -1280,7 +1350,7 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
   {
     "id": "copilot-web",
     "name": "Copilot Web",
-    "alias": "cpw",
+    "alias": "copilot-web",
     "aliases": [
       "cpw",
       "copilot-cookie"
@@ -1320,7 +1390,7 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
     "color": "#10B981",
     "textIcon": "CQ",
     "website": "https://github.com/coqui-ai/TTS",
-    "apiKeyUrl": "",
+    "apiKeyUrl": "https://github.com/coqui-ai/TTS",
     "baseUrl": "http://localhost:5002/api/tts",
     "wireFormat": "openai",
     "priority": 999,
@@ -1404,7 +1474,7 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
   {
     "id": "deepgram",
     "name": "Deepgram",
-    "alias": "dg",
+    "alias": "deepgram",
     "aliases": [
       "dg"
     ],
@@ -1437,9 +1507,45 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
     ]
   },
   {
+    "id": "deepseek",
+    "name": "DeepSeek",
+    "alias": "deepseek",
+    "aliases": [
+      "ds"
+    ],
+    "category": "apikey",
+    "authType": "apikey",
+    "color": "#4D6BFE",
+    "textIcon": "DS",
+    "website": "https://deepseek.com",
+    "apiKeyUrl": "https://platform.deepseek.com/api_keys",
+    "baseUrl": "https://api.deepseek.com/chat/completions",
+    "wireFormat": "openai",
+    "priority": 110,
+    "noAuth": false,
+    "hidden": false,
+    "deprecated": false,
+    "notice": {
+      "apiKeyUrl": "https://platform.deepseek.com/api_keys"
+    },
+    "serviceKinds": [
+      "llm"
+    ],
+    "authHint": "",
+    "modelsCount": 10,
+    "sampleModels": [
+      "deepseek-v5-pro",
+      "deepseek-v5-flash",
+      "deepseek-v4-pro",
+      "deepseek-v4-pro-max",
+      "deepseek-v4-pro-none",
+      "deepseek-v4.1-flash"
+    ]
+  },
+  {
     "id": "deepseek-web",
     "name": "DeepSeek Web",
-    "alias": "dsw",
+    "alias": "deepseek-web",
     "aliases": [
       "dsw",
       "deepseek-cookie"
@@ -1474,40 +1580,30 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
     ]
   },
   {
-    "id": "deepseek",
-    "name": "DeepSeek",
-    "alias": "ds",
-    "aliases": [
-      "ds"
-    ],
+    "id": "desearch",
+    "name": "Desearch",
+    "alias": "desearch",
     "category": "apikey",
     "authType": "apikey",
-    "color": "#4D6BFE",
+    "color": "#1E4094",
     "textIcon": "DS",
-    "website": "https://deepseek.com",
-    "apiKeyUrl": "https://platform.deepseek.com/api_keys",
-    "baseUrl": "https://api.deepseek.com/chat/completions",
+    "website": "https://desearch.ai",
+    "apiKeyUrl": "https://console.desearch.ai/",
+    "baseUrl": "https://api.desearch.ai/web",
     "wireFormat": "openai",
-    "priority": 110,
+    "priority": 999,
     "noAuth": false,
     "hidden": false,
     "deprecated": false,
     "notice": {
-      "apiKeyUrl": "https://platform.deepseek.com/api_keys"
+      "apiKeyUrl": "https://console.desearch.ai/"
     },
     "serviceKinds": [
-      "llm"
+      "webSearch"
     ],
     "authHint": "",
-    "modelsCount": 10,
-    "sampleModels": [
-      "deepseek-v5-pro",
-      "deepseek-v5-flash",
-      "deepseek-v4-pro",
-      "deepseek-v4-pro-max",
-      "deepseek-v4-pro-none",
-      "deepseek-v4.1-flash"
-    ]
+    "modelsCount": 0,
+    "sampleModels": []
   },
   {
     "id": "devin-cli",
@@ -1524,7 +1620,7 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
     "color": "#6366F1",
     "textIcon": "DV",
     "website": "https://devin.ai",
-    "apiKeyUrl": "https://cli.devin.ai",
+    "apiKeyUrl": "https://devin.ai",
     "baseUrl": "devin://acp/stdio",
     "wireFormat": "openai",
     "priority": 999,
@@ -1550,6 +1646,43 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
     ]
   },
   {
+    "id": "dothoosh",
+    "name": "DotHoosh (دات‌هوش)",
+    "alias": "dothoosh",
+    "aliases": [
+      "dh"
+    ],
+    "category": "apikey",
+    "authType": "apikey",
+    "color": "#F4600C",
+    "textIcon": "DH",
+    "website": "https://gateway.dothoosh.com",
+    "apiKeyUrl": "https://gateway.dothoosh.com/api-keys",
+    "baseUrl": "https://gateway.dothoosh.com/v1/chat/completions",
+    "wireFormat": "openai",
+    "priority": 120,
+    "noAuth": false,
+    "hidden": false,
+    "deprecated": false,
+    "notice": {
+      "text": "دات‌هوش: درگاه ایرانی مدل‌های هوش مصنوعی، سازگار با OpenAI و Anthropic، با پرداخت تومانی و کیف پول پیش‌پرداخت، بدون اشتراک ماهانه. — DotHoosh: Iranian AI gateway, OpenAI- and Anthropic-compatible, billed in Toman (IRT) from a prepaid wallet. One API key reaches every model; ids are bare (e.g. claude-sonnet-5-5, gpt-6.1-sol, gemini-4-argon, kimi-k3) and are fetched live per key.",
+      "apiKeyUrl": "https://gateway.dothoosh.com/api-keys"
+    },
+    "serviceKinds": [
+      "llm"
+    ],
+    "authHint": "",
+    "modelsCount": 19,
+    "sampleModels": [
+      "claude-haiku-5-5",
+      "claude-sonnet-5-5",
+      "claude-opus-5-5",
+      "claude-fable-5-1",
+      "gpt-6-luna",
+      "gpt-6.1-sol"
+    ]
+  },
+  {
     "id": "edge-tts",
     "name": "Edge TTS",
     "alias": "edge-tts",
@@ -1559,7 +1692,7 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
     "textIcon": "ET",
     "website": "",
     "apiKeyUrl": "",
-    "baseUrl": "",
+    "baseUrl": "edge-tts",
     "wireFormat": "openai",
     "priority": 999,
     "noAuth": true,
@@ -1569,8 +1702,15 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
       "tts"
     ],
     "authHint": "",
-    "modelsCount": 0,
-    "sampleModels": []
+    "modelsCount": 11,
+    "sampleModels": [
+      "en-US-AriaNeural",
+      "en-US-GuyNeural",
+      "en-GB-SoniaNeural",
+      "vi-VN-HoaiMyNeural",
+      "vi-VN-NamMinhNeural",
+      "zh-CN-XiaoxiaoNeural"
+    ]
   },
   {
     "id": "elevenlabs",
@@ -1608,7 +1748,7 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
     "textIcon": "EX",
     "website": "https://exa.ai",
     "apiKeyUrl": "https://dashboard.exa.ai/api-keys",
-    "baseUrl": "",
+    "baseUrl": "https://api.exa.ai/search",
     "wireFormat": "openai",
     "priority": 999,
     "noAuth": false,
@@ -1628,7 +1768,7 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
   {
     "id": "fal-ai",
     "name": "Fal.ai",
-    "alias": "fal",
+    "alias": "fal-ai",
     "aliases": [
       "fal"
     ],
@@ -1664,7 +1804,7 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
   {
     "id": "featherless",
     "name": "Featherless",
-    "alias": "fl",
+    "alias": "featherless",
     "aliases": [
       "fl"
     ],
@@ -1782,77 +1922,44 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
     "sampleModels": []
   },
   {
-    "id": "gemini-cli",
-    "name": "Gemini CLI",
-    "alias": "gc",
+    "id": "freepi",
+    "name": "FreePI",
+    "alias": "fp",
+    "aliases": [
+      "freepi",
+      "free-pi"
+    ],
     "category": "oauth",
     "authType": "oauth",
     "authModes": [
-      "oauth"
+      "oauth",
+      "apikey"
     ],
-    "color": "#4285F4",
-    "textIcon": "GE",
-    "website": "https://github.com/google-gemini/gemini-cli",
-    "apiKeyUrl": "https://github.com/google-gemini/gemini-cli",
-    "baseUrl": "https://cloudcode-pa.googleapis.com/v1internal",
-    "wireFormat": "gemini-cli",
-    "priority": 20,
+    "color": "#3B82F6",
+    "textIcon": "FP",
+    "website": "https://freepi.ai",
+    "apiKeyUrl": "https://freepi.ai",
+    "baseUrl": "https://api.freepi.ai/v1/chat/completions",
+    "wireFormat": "openai",
+    "priority": 85,
     "noAuth": false,
     "hidden": false,
-    "deprecated": true,
-    "deprecationNotice": "Using unofficial OAuth carries risk of account restrictions. Proceed at your own discretion.",
+    "deprecated": false,
     "notice": {
-      "signupUrl": "https://github.com/google-gemini/gemini-cli"
+      "signupUrl": "https://freepi.ai"
     },
     "serviceKinds": [
       "llm"
     ],
     "authHint": "",
-    "modelsCount": 7,
+    "modelsCount": 30,
     "sampleModels": [
-      "gemini-3.1-pro-preview",
-      "gemini-3-pro-preview",
-      "gemini-3-flash-preview",
-      "gemini-3.1-flash-lite-preview",
-      "gemini-2.5-pro",
-      "gemini-2.5-flash"
-    ]
-  },
-  {
-    "id": "gemini-web",
-    "name": "Gemini Web",
-    "alias": "gweb",
-    "aliases": [
-      "gweb",
-      "gemini-cookie"
-    ],
-    "category": "webCookie",
-    "authType": "cookie",
-    "color": "#1C7DFF",
-    "textIcon": "GW",
-    "website": "https://gemini.google.com",
-    "apiKeyUrl": "https://gemini.google.com",
-    "baseUrl": "https://gemini.google.com/app",
-    "wireFormat": "openai",
-    "priority": 141,
-    "noAuth": false,
-    "hidden": false,
-    "deprecated": false,
-    "notice": {
-      "apiKeyUrl": "https://gemini.google.com"
-    },
-    "serviceKinds": [
-      "llm"
-    ],
-    "authHint": "Wajib salin __Secure-1PSID dan __Secure-1PSIDTS (format: __Secure-1PSID=...; __Secure-1PSIDTS=...). Ambil di gemini.google.com -> F12 -> Application -> Storage -> Cookies. (Tips: Gunakan Firefox agar sesi awet dan tidak terikat hardware/DBSC Chrome).",
-    "modelsCount": 8,
-    "sampleModels": [
-      "gemini-4-argon",
-      "gemini-3.1-pro",
-      "gemini-3.1-pro-preview",
-      "gemini-3.8-flash",
-      "gemini-3.5-flash-lite",
-      "gemini-2.5-pro"
+      "particle",
+      "deepseek-v4.1-flash",
+      "glm-5.3-flash",
+      "deepseek-v4-flash",
+      "savant-1.4",
+      "deepseek-v4-pro"
     ]
   },
   {
@@ -1887,7 +1994,7 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
       "stt"
     ],
     "authHint": "",
-    "modelsCount": 30,
+    "modelsCount": 28,
     "sampleModels": [
       "gemini-4-argon",
       "gemini-3.8-flash",
@@ -1895,6 +2002,76 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
       "gemini-3.6-flash",
       "gemini-3.5-flash-lite",
       "gemini-3.1-pro-preview"
+    ]
+  },
+  {
+    "id": "gemini-cli",
+    "name": "Gemini CLI",
+    "alias": "gc",
+    "category": "free",
+    "authType": "apikey",
+    "color": "#4285F4",
+    "textIcon": "GE",
+    "website": "https://github.com/google-gemini/gemini-cli",
+    "apiKeyUrl": "https://github.com/google-gemini/gemini-cli",
+    "baseUrl": "https://cloudcode-pa.googleapis.com/v1internal",
+    "wireFormat": "gemini-cli",
+    "priority": 20,
+    "noAuth": false,
+    "hidden": false,
+    "deprecated": false,
+    "notice": {
+      "signupUrl": "https://github.com/google-gemini/gemini-cli"
+    },
+    "serviceKinds": [
+      "llm"
+    ],
+    "authHint": "",
+    "modelsCount": 7,
+    "sampleModels": [
+      "gemini-3.1-pro-preview",
+      "gemini-3-pro-preview",
+      "gemini-3-flash-preview",
+      "gemini-3.1-flash-lite-preview",
+      "gemini-2.5-pro",
+      "gemini-2.5-flash"
+    ]
+  },
+  {
+    "id": "gemini-web",
+    "name": "Gemini Web",
+    "alias": "gemini-web",
+    "aliases": [
+      "gweb",
+      "gemini-cookie"
+    ],
+    "category": "webCookie",
+    "authType": "cookie",
+    "color": "#1C7DFF",
+    "textIcon": "GW",
+    "website": "https://gemini.google.com",
+    "apiKeyUrl": "https://gemini.google.com",
+    "baseUrl": "https://gemini.google.com/app",
+    "wireFormat": "openai",
+    "priority": 141,
+    "noAuth": false,
+    "hidden": false,
+    "deprecated": false,
+    "notice": {
+      "apiKeyUrl": "https://gemini.google.com"
+    },
+    "serviceKinds": [
+      "llm"
+    ],
+    "authHint": "Wajib salin __Secure-1PSID dan __Secure-1PSIDTS (format: __Secure-1PSID=...; __Secure-1PSIDTS=...). Ambil di gemini.google.com -> F12 -> Application -> Storage -> Cookies. (Tips: Gunakan Firefox agar sesi awet dan tidak terikat hardware/DBSC Chrome).",
+    "modelsCount": 9,
+    "sampleModels": [
+      "gemini-auto",
+      "gemini-4-argon",
+      "gemini-3.1-pro",
+      "gemini-3.1-pro-preview",
+      "gemini-3.8-flash",
+      "gemini-3.5-flash-lite"
     ]
   },
   {
@@ -1912,8 +2089,7 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
     "priority": 40,
     "noAuth": false,
     "hidden": false,
-    "deprecated": true,
-    "deprecationNotice": "Using unofficial OAuth carries risk of account restrictions. Proceed at your own discretion.",
+    "deprecated": false,
     "notice": {
       "signupUrl": "https://github.com/features/copilot"
     },
@@ -1959,39 +2135,6 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
     "sampleModels": []
   },
   {
-    "id": "glm-cn",
-    "name": "GLM (China)",
-    "alias": "glm-cn",
-    "category": "apikey",
-    "authType": "apikey",
-    "color": "#DC2626",
-    "textIcon": "GC",
-    "website": "https://open.bigmodel.cn",
-    "apiKeyUrl": "https://open.bigmodel.cn/usercenter/apikeys",
-    "baseUrl": "https://open.bigmodel.cn/api/coding/paas/v4/chat/completions",
-    "wireFormat": "openai",
-    "priority": 130,
-    "noAuth": false,
-    "hidden": false,
-    "deprecated": false,
-    "notice": {
-      "apiKeyUrl": "https://open.bigmodel.cn/usercenter/apikeys"
-    },
-    "serviceKinds": [
-      "llm"
-    ],
-    "authHint": "",
-    "modelsCount": 11,
-    "sampleModels": [
-      "glm-5.4",
-      "glm-5.3",
-      "glm-5.3-flash",
-      "glm-5.2",
-      "glm-5.1",
-      "glm-5-turbo"
-    ]
-  },
-  {
     "id": "glm",
     "name": "Zai GLM Coding",
     "alias": "glm",
@@ -2031,6 +2174,72 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
     ]
   },
   {
+    "id": "glm-cn",
+    "name": "GLM (China)",
+    "alias": "glm-cn",
+    "category": "apikey",
+    "authType": "apikey",
+    "color": "#DC2626",
+    "textIcon": "GC",
+    "website": "https://open.bigmodel.cn",
+    "apiKeyUrl": "https://open.bigmodel.cn/usercenter/apikeys",
+    "baseUrl": "https://open.bigmodel.cn/api/coding/paas/v4/chat/completions",
+    "wireFormat": "openai",
+    "priority": 130,
+    "noAuth": false,
+    "hidden": false,
+    "deprecated": false,
+    "notice": {
+      "apiKeyUrl": "https://open.bigmodel.cn/usercenter/apikeys"
+    },
+    "serviceKinds": [
+      "llm"
+    ],
+    "authHint": "",
+    "modelsCount": 11,
+    "sampleModels": [
+      "glm-5.4",
+      "glm-5.3",
+      "glm-5.3-flash",
+      "glm-5.2",
+      "glm-5.1",
+      "glm-5-turbo"
+    ]
+  },
+  {
+    "id": "google-ai-plan",
+    "name": "Google AI Ultra",
+    "alias": "gaip",
+    "category": "oauth",
+    "authType": "oauth",
+    "color": "#4285F4",
+    "textIcon": "GO",
+    "website": "https://ai.dev/connect",
+    "apiKeyUrl": "https://ai.dev/connect",
+    "baseUrl": "https://generativelanguage.googleapis.com/v1beta",
+    "wireFormat": "gemini",
+    "priority": 20,
+    "noAuth": false,
+    "hidden": false,
+    "deprecated": false,
+    "notice": {
+      "text": "Connects through OpenCode's Google sign-in (Google may show OpenCode on the consent screen). Requires an active Google AI Ultra plan; requests follow the Gemini API Unpaid Services terms (Google may use and review prompts), so avoid confidential code.",
+      "signupUrl": "https://ai.dev/ultra"
+    },
+    "serviceKinds": [
+      "llm"
+    ],
+    "authHint": "",
+    "modelsCount": 5,
+    "sampleModels": [
+      "gemini-4-hydrogen",
+      "gemini-4-neon",
+      "gemini-4-carbon",
+      "gemini-3.5-flash-lite",
+      "gemini-flash-lite-latest"
+    ]
+  },
+  {
     "id": "google-pse",
     "name": "Google PSE",
     "alias": "gpse",
@@ -2040,7 +2249,7 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
     "textIcon": "GP",
     "website": "https://programmablesearchengine.google.com",
     "apiKeyUrl": "https://programmablesearchengine.google.com/controlpanel/create",
-    "baseUrl": "",
+    "baseUrl": "https://www.googleapis.com/customsearch/v1",
     "wireFormat": "openai",
     "priority": 999,
     "noAuth": false,
@@ -2066,7 +2275,7 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
     "textIcon": "GT",
     "website": "",
     "apiKeyUrl": "",
-    "baseUrl": "",
+    "baseUrl": "google-tts",
     "wireFormat": "openai",
     "priority": 999,
     "noAuth": true,
@@ -2076,8 +2285,53 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
       "tts"
     ],
     "authHint": "",
-    "modelsCount": 0,
-    "sampleModels": []
+    "modelsCount": 60,
+    "sampleModels": [
+      "af",
+      "ar",
+      "bg",
+      "bn",
+      "bs",
+      "ca"
+    ]
+  },
+  {
+    "id": "gptme",
+    "name": "GPT.me (Luna / Terra, keyless)",
+    "alias": "gptme",
+    "aliases": [
+      "gm",
+      "gpt-me",
+      "gptme-web",
+      "gpt6-me"
+    ],
+    "category": "free",
+    "authType": "none",
+    "authModes": [
+      "none"
+    ],
+    "color": "#0FA37F",
+    "textIcon": "GM",
+    "website": "https://gpt.me/chat",
+    "apiKeyUrl": "https://gpt.me/chat",
+    "baseUrl": "https://gpt.me/api/chat",
+    "wireFormat": "openai",
+    "priority": 86,
+    "noAuth": true,
+    "hidden": false,
+    "deprecated": false,
+    "notice": {
+      "apiKeyUrl": "https://gpt.me/chat"
+    },
+    "serviceKinds": [
+      "llm"
+    ],
+    "authHint": "",
+    "modelsCount": 2,
+    "sampleModels": [
+      "gpt-6-luna",
+      "gpt-6-1-terra"
+    ]
   },
   {
     "id": "grok-cli",
@@ -2095,7 +2349,7 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
     "color": "#1DA1F2",
     "textIcon": "GC",
     "website": "https://x.ai",
-    "apiKeyUrl": "https://grok.com/supergrok",
+    "apiKeyUrl": "https://x.ai",
     "baseUrl": "https://cli-chat-proxy.grok.com/v1/responses",
     "wireFormat": "openai-responses",
     "priority": 275,
@@ -2112,7 +2366,7 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
     "authHint": "",
     "modelsCount": 6,
     "sampleModels": [
-      "",
+      "grok-build",
       "grok-4.7",
       "grok-4.5",
       "grok-4.5-high",
@@ -2123,7 +2377,7 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
   {
     "id": "grok-web",
     "name": "Grok Web",
-    "alias": "gw",
+    "alias": "grok-web",
     "aliases": [
       "gw",
       "grok-cookie"
@@ -2194,7 +2448,7 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
   {
     "id": "huggingface",
     "name": "HuggingFace",
-    "alias": "hf",
+    "alias": "huggingface",
     "aliases": [
       "hf"
     ],
@@ -2204,7 +2458,7 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
     "textIcon": "HF",
     "website": "https://huggingface.co",
     "apiKeyUrl": "https://huggingface.co/settings/tokens",
-    "baseUrl": "https://router.huggingface.co",
+    "baseUrl": "https://router.huggingface.co/hf-inference/models",
     "wireFormat": "openai",
     "priority": 70,
     "noAuth": false,
@@ -2232,7 +2486,7 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
   {
     "id": "hyperbolic",
     "name": "Hyperbolic",
-    "alias": "hyp",
+    "alias": "hyperbolic",
     "aliases": [
       "hyp"
     ],
@@ -2326,6 +2580,42 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
     "sampleModels": []
   },
   {
+    "id": "jetbrains",
+    "name": "JetBrains AI (Grazie)",
+    "alias": "jb",
+    "aliases": [
+      "jetbrains",
+      "grazie",
+      "junie"
+    ],
+    "category": "oauth",
+    "authType": "oauth",
+    "authModes": [
+      "oauth"
+    ],
+    "color": "#7FFA8F",
+    "textIcon": "JB",
+    "website": "https://www.jetbrains.com/ai/",
+    "apiKeyUrl": "https://www.jetbrains.com/ai/",
+    "baseUrl": "https://api.jetbrains.ai/user/v5/llm/openai/v1/chat/completions",
+    "wireFormat": "openai",
+    "priority": 95,
+    "noAuth": false,
+    "hidden": false,
+    "deprecated": false,
+    "notice": {
+      "signupUrl": "https://account.jetbrains.com"
+    },
+    "serviceKinds": [
+      "llm"
+    ],
+    "authHint": "",
+    "modelsCount": 1,
+    "sampleModels": [
+      "gpt-6-luna"
+    ]
+  },
+  {
     "id": "jina-ai",
     "name": "Jina AI",
     "alias": "jina",
@@ -2379,6 +2669,46 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
     "sampleModels": []
   },
   {
+    "id": "kilo-free",
+    "name": "Kilo Free (No Auth)",
+    "alias": "kf",
+    "aliases": [
+      "kilo-gateway",
+      "kilocode-free"
+    ],
+    "category": "free",
+    "authType": "none",
+    "authModes": [
+      "none"
+    ],
+    "color": "#FF6B35",
+    "textIcon": "KF",
+    "website": "https://kilo.ai",
+    "apiKeyUrl": "https://kilo.ai",
+    "baseUrl": "https://api.kilo.ai/api/openrouter/chat/completions",
+    "wireFormat": "openai",
+    "priority": 157,
+    "noAuth": true,
+    "hidden": false,
+    "deprecated": false,
+    "notice": {
+      "signupUrl": "https://kilo.ai"
+    },
+    "serviceKinds": [
+      "llm"
+    ],
+    "authHint": "",
+    "modelsCount": 13,
+    "sampleModels": [
+      "kilo-auto/free",
+      "openrouter/free",
+      "baidu/ernie-5.5-flash-preview:free",
+      "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "nvidia/nemotron-3.5-super-vl:free",
+      "nvidia/nemotron-3.5-lightning:free"
+    ]
+  },
+  {
     "id": "kilocode",
     "name": "Kilo Code",
     "alias": "kc",
@@ -2424,7 +2754,7 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
     "color": "#FF521D",
     "textIcon": "KC",
     "website": "https://kimchi.dev",
-    "apiKeyUrl": "https://app.kimchi.dev",
+    "apiKeyUrl": "https://kimchi.dev",
     "baseUrl": "https://llm.kimchi.dev/openai/v1/chat/completions",
     "wireFormat": "openai",
     "priority": 95,
@@ -2447,39 +2777,6 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
       "kimi-k2.5",
       "nemotron-3-ultra-fp4",
       "minimax-m2.7"
-    ]
-  },
-  {
-    "id": "kimi-web",
-    "name": "Kimi Web",
-    "alias": "kweb",
-    "aliases": [
-      "kweb",
-      "kimi-cookie"
-    ],
-    "category": "webCookie",
-    "authType": "cookie",
-    "color": "#1AB69D",
-    "textIcon": "KW",
-    "website": "https://www.kimi.ai",
-    "apiKeyUrl": "https://www.kimi.ai",
-    "baseUrl": "https://www.kimi.ai",
-    "wireFormat": "kimi-web",
-    "priority": 142,
-    "noAuth": false,
-    "hidden": false,
-    "deprecated": false,
-    "notice": {
-      "apiKeyUrl": "https://www.kimi.ai"
-    },
-    "serviceKinds": [
-      "llm"
-    ],
-    "authHint": "Paste access_token dari www.kimi.ai (Buka www.kimi.ai -> F12 -> Application -> Local Storage -> https://www.kimi.ai -> cari key 'access_token' -> copy nilainya)",
-    "modelsCount": 2,
-    "sampleModels": [
-      "k3",
-      "k2d6"
     ]
   },
   {
@@ -2526,14 +2823,44 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
     ]
   },
   {
+    "id": "kimi-web",
+    "name": "Kimi Web",
+    "alias": "kimi-web",
+    "aliases": [
+      "kweb",
+      "kimi-cookie"
+    ],
+    "category": "webCookie",
+    "authType": "cookie",
+    "color": "#1AB69D",
+    "textIcon": "KW",
+    "website": "https://www.kimi.ai",
+    "apiKeyUrl": "https://www.kimi.ai",
+    "baseUrl": "https://www.kimi.ai",
+    "wireFormat": "kimi-web",
+    "priority": 142,
+    "noAuth": false,
+    "hidden": false,
+    "deprecated": false,
+    "notice": {
+      "apiKeyUrl": "https://www.kimi.ai"
+    },
+    "serviceKinds": [
+      "llm"
+    ],
+    "authHint": "Paste access_token dari www.kimi.ai (Buka www.kimi.ai -> F12 -> Application -> Local Storage -> https://www.kimi.ai -> cari key 'access_token' -> copy nilainya)",
+    "modelsCount": 2,
+    "sampleModels": [
+      "k3",
+      "k2d6"
+    ]
+  },
+  {
     "id": "kiro",
     "name": "Kiro AI",
     "alias": "kr",
-    "category": "oauth",
-    "authType": "oauth",
-    "authModes": [
-      "oauth"
-    ],
+    "category": "free",
+    "authType": "apikey",
     "color": "#FF6B35",
     "textIcon": "KI",
     "website": "https://kiro.dev",
@@ -2543,8 +2870,7 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
     "priority": 10,
     "noAuth": false,
     "hidden": false,
-    "deprecated": true,
-    "deprecationNotice": "Using unofficial OAuth carries risk of account restrictions. Proceed at your own discretion.",
+    "deprecated": false,
     "notice": {
       "signupUrl": "https://kiro.dev"
     },
@@ -2572,7 +2898,7 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
     "textIcon": "LK",
     "website": "https://linkup.so",
     "apiKeyUrl": "https://app.linkup.so/api-keys",
-    "baseUrl": "",
+    "baseUrl": "https://api.linkup.so/v1/search",
     "wireFormat": "openai",
     "priority": 999,
     "noAuth": false,
@@ -2636,7 +2962,7 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
     "textIcon": "LD",
     "website": "",
     "apiKeyUrl": "",
-    "baseUrl": "",
+    "baseUrl": "local-device",
     "wireFormat": "openai",
     "priority": 999,
     "noAuth": true,
@@ -2646,41 +2972,9 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
       "tts"
     ],
     "authHint": "",
-    "modelsCount": 0,
-    "sampleModels": []
-  },
-  {
-    "id": "minimax-cn",
-    "name": "Minimax (China)",
-    "alias": "minimax-cn",
-    "category": "apikey",
-    "authType": "apikey",
-    "color": "#DC2626",
-    "textIcon": "MC",
-    "website": "https://www.minimaxi.com",
-    "apiKeyUrl": "https://platform.minimaxi.com/user-center/basic-information/interface-key",
-    "baseUrl": "https://api.minimaxi.com/anthropic/v1/messages",
-    "wireFormat": "claude",
-    "priority": 190,
-    "noAuth": false,
-    "hidden": false,
-    "deprecated": false,
-    "notice": {
-      "apiKeyUrl": "https://platform.minimaxi.com/user-center/basic-information/interface-key"
-    },
-    "serviceKinds": [
-      "llm",
-      "tts"
-    ],
-    "authHint": "",
-    "modelsCount": 12,
+    "modelsCount": 1,
     "sampleModels": [
-      "MiniMax-M3",
-      "MiniMax-M2.7",
-      "MiniMax-M2.5",
-      "MiniMax-M2.1",
-      "speech-2.8-hd",
-      "speech-2.8-turbo"
+      "default"
     ]
   },
   {
@@ -2710,14 +3004,110 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
       "tts"
     ],
     "authHint": "",
+    "modelsCount": 15,
+    "sampleModels": [
+      "MiniMax-M3.1-Flash",
+      "MiniMax-M3",
+      "MiniMax-M4",
+      "MiniMax-M2.7",
+      "MiniMax-M2.5",
+      "MiniMax-M2.1"
+    ]
+  },
+  {
+    "id": "minimax-cn",
+    "name": "Minimax (China)",
+    "alias": "minimax-cn",
+    "category": "apikey",
+    "authType": "apikey",
+    "color": "#DC2626",
+    "textIcon": "MC",
+    "website": "https://www.minimaxi.com",
+    "apiKeyUrl": "https://platform.minimaxi.com/user-center/basic-information/interface-key",
+    "baseUrl": "https://api.minimaxi.com/anthropic/v1/messages",
+    "wireFormat": "claude",
+    "priority": 190,
+    "noAuth": false,
+    "hidden": false,
+    "deprecated": false,
+    "notice": {
+      "apiKeyUrl": "https://platform.minimaxi.com/user-center/basic-information/interface-key"
+    },
+    "serviceKinds": [
+      "llm",
+      "tts"
+    ],
+    "authHint": "",
     "modelsCount": 13,
     "sampleModels": [
       "MiniMax-M3",
+      "MiniMax-M4",
       "MiniMax-M2.7",
       "MiniMax-M2.5",
       "MiniMax-M2.1",
-      "minimax-image-01",
       "speech-2.8-hd"
+    ]
+  },
+  {
+    "id": "minimax-code",
+    "name": "MiniMax Code",
+    "alias": "mm",
+    "category": "oauth",
+    "authType": "oauth",
+    "authModes": [
+      "oauth"
+    ],
+    "color": "#FF4D4F",
+    "textIcon": "MM",
+    "website": "https://agent.minimax.cn",
+    "apiKeyUrl": "https://agent.minimax.cn",
+    "baseUrl": "https://agent.minimax.cn/mavis/api/v1/llm/v1/messages",
+    "wireFormat": "claude",
+    "priority": 80,
+    "noAuth": false,
+    "hidden": false,
+    "deprecated": false,
+    "serviceKinds": [
+      "llm"
+    ],
+    "authHint": "",
+    "modelsCount": 4,
+    "sampleModels": [
+      "MiniMax-M3.1-Flash-Preview",
+      "MiniMax-M3",
+      "MiniMax-M2.7",
+      "MiniMax-M2.7-highspeed"
+    ]
+  },
+  {
+    "id": "minimax-code-global",
+    "name": "MiniMax Code (Global)",
+    "alias": "mmg",
+    "category": "oauth",
+    "authType": "oauth",
+    "authModes": [
+      "oauth"
+    ],
+    "color": "#FF4D4F",
+    "textIcon": "MM",
+    "website": "https://agent.minimax.io",
+    "apiKeyUrl": "https://agent.minimax.io",
+    "baseUrl": "https://agent.minimax.io/mavis/api/v1/llm/v1/messages",
+    "wireFormat": "claude",
+    "priority": 80,
+    "noAuth": false,
+    "hidden": false,
+    "deprecated": false,
+    "serviceKinds": [
+      "llm"
+    ],
+    "authHint": "",
+    "modelsCount": 4,
+    "sampleModels": [
+      "MiniMax-M3.1-Flash-Preview",
+      "MiniMax-M3",
+      "MiniMax-M2.7",
+      "MiniMax-M2.7-highspeed"
     ]
   },
   {
@@ -2840,7 +3230,7 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
   {
     "id": "nanobanana",
     "name": "NanoBanana API",
-    "alias": "nb",
+    "alias": "nanobanana",
     "aliases": [
       "nb"
     ],
@@ -2903,7 +3293,7 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
   {
     "id": "notion-web",
     "name": "Notion AI Web",
-    "alias": "notionw",
+    "alias": "notion-web",
     "aliases": [
       "notion-cookie"
     ],
@@ -2930,6 +3320,51 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
     "sampleModels": [
       "claude-3-5-sonnet",
       "gpt-4o"
+    ]
+  },
+  {
+    "id": "nous",
+    "name": "Nous Research",
+    "alias": "nous",
+    "aliases": [
+      "nous-portal",
+      "nous-research",
+      "ns"
+    ],
+    "category": "freeTier",
+    "authType": "oauth",
+    "authModes": [
+      "oauth",
+      "apikey"
+    ],
+    "color": "#7C3AED",
+    "textIcon": "NR",
+    "website": "https://nousresearch.com",
+    "apiKeyUrl": "https://portal.nousresearch.com/api-keys",
+    "baseUrl": "https://inference-api.nousresearch.com/v1/chat/completions",
+    "wireFormat": "openai",
+    "priority": 65,
+    "noAuth": false,
+    "hidden": false,
+    "deprecated": false,
+    "notice": {
+      "text": "Connect with OAuth Device Code (free account, no payment required) or a Nous Portal API key.",
+      "signupUrl": "https://portal.nousresearch.com",
+      "apiKeyUrl": "https://portal.nousresearch.com/api-keys"
+    },
+    "serviceKinds": [
+      "llm",
+      "imageToText"
+    ],
+    "authHint": "",
+    "modelsCount": 8,
+    "sampleModels": [
+      "meituan/longcat-2.0:free",
+      "meituan/longcat-2.5-preview:free",
+      "stepfun/step-5-preview:free",
+      "upstage/solar-mini4:free",
+      "stepfun/step-3.7-flash:free",
+      "poolside/laguna-s-2.1:free"
     ]
   },
   {
@@ -2972,59 +3407,6 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
     ]
   },
   {
-    "id": "ollama-local",
-    "name": "Ollama Local",
-    "alias": "ollama-local",
-    "category": "apikey",
-    "authType": "apikey",
-    "color": "#ffffffff",
-    "textIcon": "OL",
-    "website": "https://ollama.com",
-    "apiKeyUrl": "",
-    "baseUrl": "http://localhost:11434/api/chat",
-    "wireFormat": "ollama",
-    "priority": 50,
-    "noAuth": false,
-    "hidden": false,
-    "deprecated": false,
-    "serviceKinds": [
-      "llm"
-    ],
-    "authHint": "",
-    "modelsCount": 0,
-    "sampleModels": []
-  },
-  {
-    "id": "ollama-search",
-    "name": "Ollama Search",
-    "alias": "ollama-search",
-    "category": "apikey",
-    "authType": "apikey",
-    "authModes": [
-      "apikey"
-    ],
-    "color": "#ffffff",
-    "textIcon": "OL",
-    "website": "https://ollama.com",
-    "apiKeyUrl": "https://ollama.com/settings/keys",
-    "baseUrl": "",
-    "wireFormat": "openai",
-    "priority": 999,
-    "noAuth": false,
-    "hidden": false,
-    "deprecated": false,
-    "notice": {
-      "text": "Web search via Ollama Cloud subscription. Reuses the API key from the Ollama (chat) provider.",
-      "apiKeyUrl": "https://ollama.com/settings/keys"
-    },
-    "serviceKinds": [
-      "webSearch"
-    ],
-    "authHint": "",
-    "modelsCount": 0,
-    "sampleModels": []
-  },
-  {
     "id": "ollama",
     "name": "Ollama Cloud",
     "alias": "ollama",
@@ -3061,6 +3443,59 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
       "glm-4.7-flash",
       "qwen3.5"
     ]
+  },
+  {
+    "id": "ollama-local",
+    "name": "Ollama Local",
+    "alias": "ollama-local",
+    "category": "apikey",
+    "authType": "apikey",
+    "color": "#ffffffff",
+    "textIcon": "OL",
+    "website": "https://ollama.com",
+    "apiKeyUrl": "https://ollama.com",
+    "baseUrl": "http://localhost:11434/api/chat",
+    "wireFormat": "ollama",
+    "priority": 50,
+    "noAuth": false,
+    "hidden": false,
+    "deprecated": false,
+    "serviceKinds": [
+      "llm"
+    ],
+    "authHint": "",
+    "modelsCount": 0,
+    "sampleModels": []
+  },
+  {
+    "id": "ollama-search",
+    "name": "Ollama Search",
+    "alias": "ollama-search",
+    "category": "apikey",
+    "authType": "apikey",
+    "authModes": [
+      "apikey"
+    ],
+    "color": "#ffffff",
+    "textIcon": "OL",
+    "website": "https://ollama.com",
+    "apiKeyUrl": "https://ollama.com/settings/keys",
+    "baseUrl": "https://ollama.com/api/web_search",
+    "wireFormat": "openai",
+    "priority": 999,
+    "noAuth": false,
+    "hidden": false,
+    "deprecated": false,
+    "notice": {
+      "text": "Web search via Ollama Cloud subscription. Reuses the API key from the Ollama (chat) provider.",
+      "apiKeyUrl": "https://ollama.com/settings/keys"
+    },
+    "serviceKinds": [
+      "webSearch"
+    ],
+    "authHint": "",
+    "modelsCount": 0,
+    "sampleModels": []
   },
   {
     "id": "openai",
@@ -3102,79 +3537,6 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
     ]
   },
   {
-    "id": "opencode-go",
-    "name": "OpenCode Go",
-    "alias": "ocg",
-    "aliases": [
-      "ocg"
-    ],
-    "category": "apikey",
-    "authType": "apikey",
-    "color": "#E87040",
-    "textIcon": "OC",
-    "website": "https://opencode.ai/auth",
-    "apiKeyUrl": "https://opencode.ai/auth",
-    "baseUrl": "https://opencode.ai/zen/go/v1/chat/completions",
-    "wireFormat": "openai",
-    "priority": 210,
-    "noAuth": false,
-    "hidden": false,
-    "deprecated": false,
-    "notice": {
-      "text": "OpenCode Go subscription: $5/mo (then 10/mo). Access to Kimi, GLM, Qwen, MiMo, MiniMax models.",
-      "apiKeyUrl": "https://opencode.ai/auth"
-    },
-    "serviceKinds": [
-      "llm",
-      "systemone"
-    ],
-    "authHint": "",
-    "modelsCount": 49,
-    "sampleModels": [
-      "gemini-4-argon-contributor",
-      "deepseek-flash",
-      "glm-5.3-flash",
-      "glm-5.3",
-      "glm-5.2",
-      "glm-5.1"
-    ]
-  },
-  {
-    "id": "opencode-zen",
-    "name": "OpenCode Zen",
-    "alias": "ocz",
-    "category": "apikey",
-    "authType": "apikey",
-    "color": "#E87040",
-    "textIcon": "OZ",
-    "website": "https://opencode.ai/auth",
-    "apiKeyUrl": "https://opencode.ai/auth",
-    "baseUrl": "https://opencode.ai/zen/v1/chat/completions",
-    "wireFormat": "openai",
-    "priority": 205,
-    "noAuth": false,
-    "hidden": false,
-    "deprecated": false,
-    "notice": {
-      "text": "OpenCode Zen PAYG: pay-as-you-go, key from https://opencode.ai/auth. Same models as Zen: paid + free tiers on the fast lane.",
-      "apiKeyUrl": "https://opencode.ai/auth"
-    },
-    "serviceKinds": [
-      "llm",
-      "systemone"
-    ],
-    "authHint": "",
-    "modelsCount": 75,
-    "sampleModels": [
-      "claude-fable-5",
-      "claude-fable-5-1",
-      "claude-opus-5",
-      "claude-opus-4-8",
-      "claude-opus-4-7",
-      "claude-opus-4-6"
-    ]
-  },
-  {
     "id": "opencode",
     "name": "OpenCode Free",
     "alias": "oc",
@@ -3204,6 +3566,87 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
       "muse-spark-1.3-contributor-free",
       "union-alpha",
       "jev-1.13-free"
+    ]
+  },
+  {
+    "id": "opencode-go",
+    "name": "OpenCode Go",
+    "alias": "opencode-go",
+    "aliases": [
+      "ocg"
+    ],
+    "category": "apikey",
+    "authType": "apikey",
+    "authModes": [
+      "oauth",
+      "apikey"
+    ],
+    "color": "#E87040",
+    "textIcon": "OC",
+    "website": "https://opencode.ai/auth",
+    "apiKeyUrl": "https://opencode.ai/auth",
+    "baseUrl": "https://opencode.ai/zen/go/v1/chat/completions",
+    "wireFormat": "openai",
+    "priority": 210,
+    "noAuth": false,
+    "hidden": false,
+    "deprecated": false,
+    "notice": {
+      "text": "OpenCode Go subscription: $5/mo (then 10/mo). Sign in with your OpenCode Console account or paste an API key.",
+      "apiKeyUrl": "https://opencode.ai/auth"
+    },
+    "serviceKinds": [
+      "llm",
+      "systemone"
+    ],
+    "authHint": "",
+    "modelsCount": 48,
+    "sampleModels": [
+      "gemini-4-argon-contributor",
+      "deepseek-flash",
+      "glm-5.3-flash",
+      "glm-5.3",
+      "glm-5.2",
+      "glm-5.1"
+    ]
+  },
+  {
+    "id": "opencode-zen",
+    "name": "OpenCode Zen",
+    "alias": "ocz",
+    "category": "apikey",
+    "authType": "apikey",
+    "authModes": [
+      "oauth",
+      "apikey"
+    ],
+    "color": "#E87040",
+    "textIcon": "OZ",
+    "website": "https://opencode.ai/auth",
+    "apiKeyUrl": "https://opencode.ai/auth",
+    "baseUrl": "https://opencode.ai/zen/v1/chat/completions",
+    "wireFormat": "openai",
+    "priority": 205,
+    "noAuth": false,
+    "hidden": false,
+    "deprecated": false,
+    "notice": {
+      "text": "OpenCode Zen PAYG: pay-as-you-go. Sign in with your OpenCode Console account or paste a key from https://opencode.ai/auth.",
+      "apiKeyUrl": "https://opencode.ai/auth"
+    },
+    "serviceKinds": [
+      "llm",
+      "systemone"
+    ],
+    "authHint": "",
+    "modelsCount": 75,
+    "sampleModels": [
+      "claude-fable-5",
+      "claude-fable-5-1",
+      "claude-opus-5",
+      "claude-opus-4-8",
+      "claude-opus-4-7",
+      "claude-opus-4-6"
     ]
   },
   {
@@ -3238,7 +3681,7 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
       "systemone"
     ],
     "authHint": "",
-    "modelsCount": 18,
+    "modelsCount": 20,
     "sampleModels": [
       "openai/text-embedding-3-large",
       "openai/text-embedding-3-small",
@@ -3249,9 +3692,83 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
     ]
   },
   {
+    "id": "ovh",
+    "name": "OVH Cloud (Kepler AI Keyless)",
+    "alias": "ovh",
+    "aliases": [
+      "kepler",
+      "ovh-kepler",
+      "kepler-ai"
+    ],
+    "category": "free",
+    "authType": "none",
+    "authModes": [
+      "none"
+    ],
+    "color": "#0052D4",
+    "textIcon": "OVH",
+    "website": "https://endpoints.kepler.ai.cloud.ovh.net",
+    "apiKeyUrl": "https://endpoints.kepler.ai.cloud.ovh.net",
+    "baseUrl": "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions",
+    "wireFormat": "openai",
+    "priority": 156,
+    "noAuth": true,
+    "hidden": false,
+    "deprecated": false,
+    "notice": {
+      "apiKeyUrl": "https://endpoints.kepler.ai.cloud.ovh.net"
+    },
+    "serviceKinds": [
+      "llm"
+    ],
+    "authHint": "",
+    "modelsCount": 8,
+    "sampleModels": [
+      "Qwen3.6-27B",
+      "Qwen3.8-27B",
+      "Qwen3.5-397B-A17B",
+      "gpt-oss-120b",
+      "gpt-oss-20b",
+      "Mistral-Small-3.2-24B-Instruct-2506"
+    ]
+  },
+  {
+    "id": "perplexity",
+    "name": "Perplexity",
+    "alias": "perplexity",
+    "aliases": [
+      "pplx"
+    ],
+    "category": "apikey",
+    "authType": "apikey",
+    "color": "#20808D",
+    "textIcon": "PP",
+    "website": "https://www.perplexity.ai",
+    "apiKeyUrl": "https://www.perplexity.ai/settings/api",
+    "baseUrl": "https://api.perplexity.ai/chat/completions",
+    "wireFormat": "openai",
+    "priority": 180,
+    "noAuth": false,
+    "hidden": false,
+    "deprecated": false,
+    "notice": {
+      "apiKeyUrl": "https://www.perplexity.ai/settings/api"
+    },
+    "serviceKinds": [
+      "llm",
+      "webSearch"
+    ],
+    "authHint": "",
+    "modelsCount": 2,
+    "sampleModels": [
+      "sonar-pro",
+      "sonar"
+    ]
+  },
+  {
     "id": "perplexity-agent",
     "name": "Perplexity Agent",
-    "alias": "pa",
+    "alias": "perplexity-agent",
     "aliases": [
       "pplx-agent",
       "pplx-responses"
@@ -3288,39 +3805,6 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
     ]
   },
   {
-    "id": "perplexity",
-    "name": "Perplexity",
-    "alias": "pplx",
-    "aliases": [
-      "pplx"
-    ],
-    "category": "apikey",
-    "authType": "apikey",
-    "color": "#20808D",
-    "textIcon": "PP",
-    "website": "https://www.perplexity.ai",
-    "apiKeyUrl": "https://www.perplexity.ai/settings/api",
-    "baseUrl": "https://api.perplexity.ai/chat/completions",
-    "wireFormat": "openai",
-    "priority": 180,
-    "noAuth": false,
-    "hidden": false,
-    "deprecated": false,
-    "notice": {
-      "apiKeyUrl": "https://www.perplexity.ai/settings/api"
-    },
-    "serviceKinds": [
-      "llm",
-      "webSearch"
-    ],
-    "authHint": "",
-    "modelsCount": 2,
-    "sampleModels": [
-      "sonar-pro",
-      "sonar"
-    ]
-  },
-  {
     "id": "playht",
     "name": "PlayHT",
     "alias": "playht",
@@ -3349,7 +3833,7 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
   {
     "id": "poolside",
     "name": "Poolside",
-    "alias": "ps",
+    "alias": "poolside",
     "aliases": [
       "ps"
     ],
@@ -3379,43 +3863,6 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
     "sampleModels": [
       "poolside/laguna-s-2.1",
       "poolside/laguna-xs-2.1"
-    ]
-  },
-  {
-    "id": "qoder-cn",
-    "name": "Qoder CN",
-    "alias": "qdcn",
-    "category": "oauth",
-    "authType": "oauth",
-    "authModes": [
-      "oauth",
-      "apikey"
-    ],
-    "color": "#EC4899",
-    "textIcon": "QO",
-    "website": "https://qoder.com.cn",
-    "apiKeyUrl": "https://qoder.com.cn",
-    "baseUrl": "https://gateway.qoder.com.cn/algo/api/v2/service/pro/sse/agent_chat_generation",
-    "wireFormat": "openai",
-    "priority": 30,
-    "noAuth": false,
-    "hidden": false,
-    "deprecated": false,
-    "notice": {
-      "signupUrl": "https://qoder.com.cn"
-    },
-    "serviceKinds": [
-      "llm"
-    ],
-    "authHint": "Personal Access Token (pt-...) from https://qoder.com.cn/account/integrations",
-    "modelsCount": 16,
-    "sampleModels": [
-      "ultimate",
-      "auto",
-      "performance",
-      "efficient",
-      "lite",
-      "qmodel_38max"
     ]
   },
   {
@@ -3456,6 +3903,43 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
     ]
   },
   {
+    "id": "qoder-cn",
+    "name": "Qoder CN",
+    "alias": "qdcn",
+    "category": "oauth",
+    "authType": "oauth",
+    "authModes": [
+      "oauth",
+      "apikey"
+    ],
+    "color": "#EC4899",
+    "textIcon": "QO",
+    "website": "https://qoder.com.cn",
+    "apiKeyUrl": "https://qoder.com.cn",
+    "baseUrl": "https://gateway.qoder.com.cn/algo/api/v2/service/pro/sse/agent_chat_generation",
+    "wireFormat": "openai",
+    "priority": 30,
+    "noAuth": false,
+    "hidden": false,
+    "deprecated": false,
+    "notice": {
+      "signupUrl": "https://qoder.com.cn"
+    },
+    "serviceKinds": [
+      "llm"
+    ],
+    "authHint": "Personal Access Token (pt-...) from https://qoder.com.cn/account/integrations",
+    "modelsCount": 16,
+    "sampleModels": [
+      "ultimate",
+      "auto",
+      "performance",
+      "efficient",
+      "lite",
+      "qmodel_38max"
+    ]
+  },
+  {
     "id": "recraft",
     "name": "Recraft",
     "alias": "recraft",
@@ -3485,9 +3969,45 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
     ]
   },
   {
+    "id": "river",
+    "name": "River",
+    "alias": "river",
+    "aliases": [
+      "river-ai"
+    ],
+    "category": "apikey",
+    "authType": "apikey",
+    "color": "#0284C7",
+    "textIcon": "RV",
+    "website": "https://river.ai",
+    "apiKeyUrl": "https://console.river.ai/keys",
+    "baseUrl": "https://api.river.ai/v1/chat/completions",
+    "wireFormat": "openai",
+    "priority": 60,
+    "noAuth": false,
+    "hidden": false,
+    "deprecated": false,
+    "notice": {
+      "apiKeyUrl": "https://console.river.ai/keys"
+    },
+    "serviceKinds": [
+      "llm"
+    ],
+    "authHint": "",
+    "modelsCount": 15,
+    "sampleModels": [
+      "deepseek-ai/DeepSeek-V4.1-Flash",
+      "zai-org/GLM-5.3-Flash",
+      "deepseek-ai/DeepSeek-V4-Flash-0731",
+      "nvidia/GLM-5.2-NVFP4",
+      "nvidia/GLM-5.2-NVFP4-262K",
+      "nvidia/Kimi-K2.6-NVFP4"
+    ]
+  },
+  {
     "id": "runwayml",
     "name": "Runway ML",
-    "alias": "runway",
+    "alias": "runwayml",
     "aliases": [
       "runway"
     ],
@@ -3561,7 +4081,7 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
     "color": "#FF7043",
     "textIcon": "SD",
     "website": "https://github.com/AUTOMATIC1111/stable-diffusion-webui",
-    "apiKeyUrl": "",
+    "apiKeyUrl": "https://github.com/AUTOMATIC1111/stable-diffusion-webui",
     "baseUrl": "http://localhost:7860/sdapi/v1/txt2img",
     "wireFormat": "openai",
     "priority": 110,
@@ -3588,7 +4108,7 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
     "textIcon": "SA",
     "website": "https://www.searchapi.io",
     "apiKeyUrl": "https://www.searchapi.io/dashboard",
-    "baseUrl": "",
+    "baseUrl": "https://www.searchapi.io/api/v1/search",
     "wireFormat": "openai",
     "priority": 999,
     "noAuth": false,
@@ -3613,8 +4133,8 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
     "color": "#3B82F6",
     "textIcon": "SX",
     "website": "https://docs.searxng.org",
-    "apiKeyUrl": "",
-    "baseUrl": "",
+    "apiKeyUrl": "https://docs.searxng.org",
+    "baseUrl": "http://localhost:8888/search",
     "wireFormat": "openai",
     "priority": 999,
     "noAuth": true,
@@ -3636,7 +4156,7 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
     "color": "#ffffffff",
     "textIcon": "SE",
     "website": "https://github.com/ggml-org/llama.cpp",
-    "apiKeyUrl": "",
+    "apiKeyUrl": "https://github.com/ggml-org/llama.cpp",
     "baseUrl": "http://localhost:8080/v1/embeddings",
     "wireFormat": "openai",
     "priority": 50,
@@ -3661,8 +4181,8 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
     "color": "#ffffffff",
     "textIcon": "ST",
     "website": "https://github.com/ggml-org/whisper.cpp",
-    "apiKeyUrl": "",
-    "baseUrl": "",
+    "apiKeyUrl": "https://github.com/ggml-org/whisper.cpp",
+    "baseUrl": "http://localhost:8080/v1/audio/transcriptions",
     "wireFormat": "openai",
     "priority": 50,
     "noAuth": false,
@@ -3686,7 +4206,7 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
     "color": "#ffffffff",
     "textIcon": "TT",
     "website": "https://github.com/remsky/Kokoro-FastAPI",
-    "apiKeyUrl": "",
+    "apiKeyUrl": "https://github.com/remsky/Kokoro-FastAPI",
     "baseUrl": "http://localhost:8880",
     "wireFormat": "openai",
     "priority": 50,
@@ -3712,7 +4232,7 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
     "textIcon": "SP",
     "website": "https://serper.dev",
     "apiKeyUrl": "https://serper.dev/api-key",
-    "baseUrl": "",
+    "baseUrl": "https://google.serper.dev",
     "wireFormat": "openai",
     "priority": 999,
     "noAuth": false,
@@ -3764,7 +4284,7 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
   {
     "id": "stability-ai",
     "name": "Stability AI",
-    "alias": "stability",
+    "alias": "stability-ai",
     "aliases": [
       "stability"
     ],
@@ -3806,7 +4326,7 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
     "textIcon": "TV",
     "website": "https://tavily.com",
     "apiKeyUrl": "https://app.tavily.com/home",
-    "baseUrl": "",
+    "baseUrl": "https://api.tavily.com/search",
     "wireFormat": "openai",
     "priority": 999,
     "noAuth": false,
@@ -3869,7 +4389,7 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
     "textIcon": "TF",
     "website": "https://www.tinyfish.ai/",
     "apiKeyUrl": "https://agent.tinyfish.ai/api-keys",
-    "baseUrl": "",
+    "baseUrl": "https://api.search.tinyfish.ai",
     "wireFormat": "openai",
     "priority": 999,
     "noAuth": false,
@@ -4032,7 +4552,7 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
     "color": "#7C3AED",
     "textIcon": "TT",
     "website": "https://github.com/neonbjb/tortoise-tts",
-    "apiKeyUrl": "",
+    "apiKeyUrl": "https://github.com/neonbjb/tortoise-tts",
     "baseUrl": "http://localhost:5000/api/tts",
     "wireFormat": "openai",
     "priority": 999,
@@ -4163,7 +4683,7 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
   {
     "id": "vercel-ai-gateway",
     "name": "Vercel AI Gateway",
-    "alias": "vercel",
+    "alias": "vercel-ai-gateway",
     "aliases": [
       "vercel"
     ],
@@ -4195,43 +4715,9 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
     "sampleModels": []
   },
   {
-    "id": "vertex-partner",
-    "name": "Vertex Partner",
-    "alias": "vxp",
-    "aliases": [
-      "vxp"
-    ],
-    "category": "apikey",
-    "authType": "apikey",
-    "color": "#34A853",
-    "textIcon": "VP",
-    "website": "https://cloud.google.com/vertex-ai/generative-ai/docs/partner-models/use-partner-models",
-    "apiKeyUrl": "https://console.cloud.google.com/iam-admin/serviceaccounts",
-    "baseUrl": "https://aiplatform.googleapis.com",
-    "wireFormat": "openai",
-    "priority": 260,
-    "noAuth": false,
-    "hidden": false,
-    "deprecated": false,
-    "notice": {
-      "apiKeyUrl": "https://console.cloud.google.com/iam-admin/serviceaccounts"
-    },
-    "serviceKinds": [
-      "llm"
-    ],
-    "authHint": "",
-    "modelsCount": 4,
-    "sampleModels": [
-      "deepseek-ai/deepseek-v3.2-maas",
-      "qwen/qwen3-next-80b-a3b-thinking-maas",
-      "qwen/qwen3-next-80b-a3b-instruct-maas",
-      "zai-org/glm-5-maas"
-    ]
-  },
-  {
     "id": "vertex",
     "name": "Vertex AI",
-    "alias": "vx",
+    "alias": "vertex",
     "aliases": [
       "vx"
     ],
@@ -4268,9 +4754,43 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
     ]
   },
   {
+    "id": "vertex-partner",
+    "name": "Vertex Partner",
+    "alias": "vertex-partner",
+    "aliases": [
+      "vxp"
+    ],
+    "category": "apikey",
+    "authType": "apikey",
+    "color": "#34A853",
+    "textIcon": "VP",
+    "website": "https://cloud.google.com/vertex-ai/generative-ai/docs/partner-models/use-partner-models",
+    "apiKeyUrl": "https://console.cloud.google.com/iam-admin/serviceaccounts",
+    "baseUrl": "https://aiplatform.googleapis.com",
+    "wireFormat": "openai",
+    "priority": 260,
+    "noAuth": false,
+    "hidden": false,
+    "deprecated": false,
+    "notice": {
+      "apiKeyUrl": "https://console.cloud.google.com/iam-admin/serviceaccounts"
+    },
+    "serviceKinds": [
+      "llm"
+    ],
+    "authHint": "",
+    "modelsCount": 4,
+    "sampleModels": [
+      "deepseek-ai/deepseek-v3.2-maas",
+      "qwen/qwen3-next-80b-a3b-thinking-maas",
+      "qwen/qwen3-next-80b-a3b-instruct-maas",
+      "zai-org/glm-5-maas"
+    ]
+  },
+  {
     "id": "volcengine-ark",
     "name": "Volcengine Ark",
-    "alias": "ark",
+    "alias": "volcengine-ark",
     "aliases": [
       "ark"
     ],
@@ -4306,7 +4826,7 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
   {
     "id": "voyage-ai",
     "name": "Voyage AI",
-    "alias": "voyage",
+    "alias": "voyage-ai",
     "category": "apikey",
     "authType": "apikey",
     "color": "#0EA5E9",
@@ -4401,10 +4921,12 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
       "imageToText",
       "webSearch",
       "image",
-      "video"
+      "video",
+      "stt",
+      "tts"
     ],
     "authHint": "",
-    "modelsCount": 9,
+    "modelsCount": 11,
     "sampleModels": [
       "grok-4.7",
       "grok-4.6",
@@ -4417,7 +4939,7 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
   {
     "id": "xiaomi-mimo",
     "name": "Xiaomi MiMo",
-    "alias": "mimo",
+    "alias": "xiaomi-mimo",
     "aliases": [
       "mimo",
       "mimo-desktop",
@@ -4451,23 +4973,23 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
     "regions": [
       {
         "id": "cn",
-        "name": "China (中国大陆)"
+        "label": "China (中国大陆)"
       },
       {
         "id": "sgp",
-        "name": "Singapore (新加坡)"
+        "label": "Singapore (新加坡)"
       },
       {
         "id": "ams",
-        "name": "Europe · Amsterdam (欧洲)"
+        "label": "Europe · Amsterdam (欧洲)"
       },
       {
         "id": "ru",
-        "name": "Russia (俄罗斯)"
+        "label": "Russia (俄罗斯)"
       },
       {
         "id": "in",
-        "name": "India (印度)"
+        "label": "India (印度)"
       }
     ],
     "defaultRegion": "sgp",
@@ -4484,7 +5006,7 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
   {
     "id": "xiaomi-tokenplan",
     "name": "Xiaomi MiMo (Token Plan)",
-    "alias": "xmtp",
+    "alias": "xiaomi-tokenplan",
     "aliases": [
       "xmtp"
     ],
@@ -4512,15 +5034,15 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
     "regions": [
       {
         "id": "sgp",
-        "name": "Singapore (新加坡)"
+        "label": "Singapore (新加坡)"
       },
       {
         "id": "cn",
-        "name": "China (中国大陆)"
+        "label": "China (中国大陆)"
       },
       {
         "id": "ams",
-        "name": "Amsterdam (阿姆斯特丹)"
+        "label": "Amsterdam (阿姆斯特丹)"
       }
     ],
     "defaultRegion": "sgp",
@@ -4544,7 +5066,7 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
     "textIcon": "XQ",
     "website": "https://docs.xquik.com/api-reference/x/search-tweets",
     "apiKeyUrl": "https://xquik.com",
-    "baseUrl": "",
+    "baseUrl": "https://xquik.com/api/v1/x/tweets/search",
     "wireFormat": "openai",
     "priority": 999,
     "noAuth": false,
@@ -4571,7 +5093,7 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
     "textIcon": "YC",
     "website": "https://you.com",
     "apiKeyUrl": "https://api.you.com",
-    "baseUrl": "",
+    "baseUrl": "https://ydc-index.io/v1/search",
     "wireFormat": "openai",
     "priority": 999,
     "noAuth": false,
@@ -4590,7 +5112,7 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
   {
     "id": "yuanbao-web",
     "name": "Tencent Yuanbao Web",
-    "alias": "ybw",
+    "alias": "yuanbao-web",
     "aliases": [
       "ybw",
       "tencent-yuanbao"
@@ -4625,7 +5147,7 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
   {
     "id": "zai-web",
     "name": "Zhipu Z.ai Web",
-    "alias": "zw",
+    "alias": "zai-web",
     "aliases": [
       "zw",
       "zhipu-cookie"
@@ -4658,212 +5180,6 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
     ]
   },
   {
-    "id": "zed",
-    "name": "Zed",
-    "alias": "zd",
-    "category": "oauth",
-    "authType": "oauth",
-    "color": "#A855F7",
-    "textIcon": "ZE",
-    "website": "https://zed.dev",
-    "apiKeyUrl": "https://zed.dev/native_app_signin",
-    "baseUrl": "https://cloud.zed.dev/completions",
-    "wireFormat": "openai",
-    "priority": 999,
-    "noAuth": false,
-    "hidden": false,
-    "deprecated": false,
-    "notice": {
-      "signupUrl": "https://zed.dev/native_app_signin"
-    },
-    "serviceKinds": [
-      "llm"
-    ],
-    "authHint": "",
-    "modelsCount": 0,
-    "sampleModels": []
-  },
-  {
-    "id": "river",
-    "name": "River",
-    "alias": "river",
-    "aliases": [
-      "river-ai"
-    ],
-    "category": "apikey",
-    "authType": "apikey",
-    "color": "#0284C7",
-    "textIcon": "RV",
-    "website": "https://river.ai",
-    "apiKeyUrl": "https://console.river.ai/keys",
-    "baseUrl": "https://api.river.ai/v1/chat/completions",
-    "wireFormat": "openai",
-    "priority": 60,
-    "noAuth": false,
-    "hidden": false,
-    "deprecated": false,
-    "notice": {
-      "apiKeyUrl": "https://console.river.ai/keys"
-    },
-    "serviceKinds": [
-      "llm"
-    ],
-    "authHint": "",
-    "modelsCount": 15,
-    "sampleModels": [
-      "deepseek-ai/DeepSeek-V4.1-Flash",
-      "zai-org/GLM-5.3-Flash",
-      "deepseek-ai/DeepSeek-V4-Flash-0731",
-      "nvidia/GLM-5.2-NVFP4",
-      "nvidia/GLM-5.2-NVFP4-262K",
-      "nvidia/Kimi-K2.6-NVFP4"
-    ]
-  },
-  {
-    "id": "nous",
-    "name": "Nous Research",
-    "alias": "nous",
-    "aliases": [
-      "nous-portal",
-      "nous-research",
-      "ns"
-    ],
-    "category": "freeTier",
-    "authType": "oauth",
-    "authModes": [
-      "oauth",
-      "apikey"
-    ],
-    "color": "#7C3AED",
-    "textIcon": "NR",
-    "website": "https://nousresearch.com",
-    "apiKeyUrl": "https://portal.nousresearch.com/api-keys",
-    "baseUrl": "https://inference-api.nousresearch.com/v1/chat/completions",
-    "wireFormat": "openai",
-    "priority": 65,
-    "noAuth": false,
-    "hidden": false,
-    "deprecated": false,
-    "notice": {
-      "text": "Connect with OAuth Device Code (free account, no payment required) or a Nous Portal API key.",
-      "signupUrl": "https://portal.nousresearch.com",
-      "apiKeyUrl": "https://portal.nousresearch.com/api-keys"
-    },
-    "serviceKinds": [
-      "llm",
-      "imageToText"
-    ],
-    "authHint": "",
-    "modelsCount": 8,
-    "sampleModels": [
-      "meituan/longcat-2.0:free",
-      "meituan/longcat-2.5-preview:free",
-      "stepfun/step-5-preview:free",
-      "upstage/solar-mini4:free",
-      "stepfun/step-3.7-flash:free",
-      "poolside/laguna-s-2.1:free"
-    ]
-  },
-  {
-    "id": "minimax-code",
-    "name": "MiniMax Code",
-    "alias": "mm",
-    "category": "oauth",
-    "authType": "oauth",
-    "authModes": [
-      "oauth"
-    ],
-    "color": "#FF4D4F",
-    "textIcon": "MM",
-    "website": "https://agent.minimax.cn",
-    "apiKeyUrl": "",
-    "baseUrl": "https://agent.minimax.cn/mavis/api/v1/llm/v1/messages",
-    "wireFormat": "claude",
-    "priority": 80,
-    "noAuth": false,
-    "hidden": false,
-    "deprecated": false,
-    "serviceKinds": [
-      "llm"
-    ],
-    "authHint": "",
-    "modelsCount": 4,
-    "sampleModels": [
-      "MiniMax-M3.1-Flash-Preview",
-      "MiniMax-M3",
-      "MiniMax-M2.7",
-      "MiniMax-M2.7-highspeed"
-    ]
-  },
-  {
-    "id": "minimax-code-global",
-    "name": "MiniMax Code (Global)",
-    "alias": "mmg",
-    "category": "oauth",
-    "authType": "oauth",
-    "authModes": [
-      "oauth"
-    ],
-    "color": "#FF4D4F",
-    "textIcon": "MM",
-    "website": "https://agent.minimax.io",
-    "apiKeyUrl": "",
-    "baseUrl": "https://agent.minimax.io/mavis/api/v1/llm/v1/messages",
-    "wireFormat": "claude",
-    "priority": 80,
-    "noAuth": false,
-    "hidden": false,
-    "deprecated": false,
-    "serviceKinds": [
-      "llm"
-    ],
-    "authHint": "",
-    "modelsCount": 4,
-    "sampleModels": [
-      "MiniMax-M3.1-Flash-Preview",
-      "MiniMax-M3",
-      "MiniMax-M2.7",
-      "MiniMax-M2.7-highspeed"
-    ]
-  },
-  {
-    "id": "dothoosh",
-    "name": "DotHoosh (دات‌هوش)",
-    "alias": "dothoosh",
-    "aliases": [
-      "dh"
-    ],
-    "category": "apikey",
-    "authType": "apikey",
-    "color": "#F4600C",
-    "textIcon": "DH",
-    "website": "https://gateway.dothoosh.com",
-    "apiKeyUrl": "https://gateway.dothoosh.com/api-keys",
-    "baseUrl": "https://gateway.dothoosh.com/v1/chat/completions",
-    "wireFormat": "openai",
-    "priority": 120,
-    "noAuth": false,
-    "hidden": false,
-    "deprecated": false,
-    "notice": {
-      "text": "دات‌هوش: درگاه ایرانی مدل‌های هوش مصنوعی، سازگار با OpenAI و Anthropic، با پرداخت تومانی و کیف پول پیش‌پرداخت، بدون اشتراک ماهانه. — DotHoosh: Iranian AI gateway, OpenAI- and Anthropic-compatible, billed in Toman (IRT) from a prepaid wallet. One API key reaches every model; ids are bare (e.g. claude-sonnet-5-5, gpt-6.1-sol, gemini-4-argon, kimi-k3) and are fetched live per key.",
-      "apiKeyUrl": "https://gateway.dothoosh.com/api-keys"
-    },
-    "serviceKinds": [
-      "llm"
-    ],
-    "authHint": "",
-    "modelsCount": 19,
-    "sampleModels": [
-      "claude-haiku-5-5",
-      "claude-sonnet-5-5",
-      "claude-opus-5-5",
-      "claude-fable-5-1",
-      "gpt-6-luna",
-      "gpt-6.1-sol"
-    ]
-  },
-  {
     "id": "zcode",
     "name": "ZCode (Z.ai)",
     "alias": "zc",
@@ -4881,8 +5197,7 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
     "priority": 999,
     "noAuth": false,
     "hidden": false,
-    "deprecated": true,
-    "deprecationNotice": "Using unofficial OAuth carries risk of account restrictions. Proceed at your own discretion.",
+    "deprecated": false,
     "notice": {
       "apiKeyUrl": "https://zcode.z.ai",
       "signupUrl": "https://zcode.z.ai"
@@ -4900,233 +5215,29 @@ export const XROUTER_PROVIDERS: XrouterProviderMeta[] = [
     ]
   },
   {
-    "id": "ovh",
-    "name": "OVH Cloud (Kepler AI Keyless)",
-    "alias": "ovh",
-    "aliases": [
-      "kepler",
-      "ovh-kepler",
-      "kepler-ai"
-    ],
-    "category": "free",
-    "authType": "none",
-    "authModes": [
-      "none"
-    ],
-    "color": "#0052D4",
-    "textIcon": "OVH",
-    "website": "https://endpoints.kepler.ai.cloud.ovh.net",
-    "apiKeyUrl": "https://endpoints.kepler.ai.cloud.ovh.net",
-    "baseUrl": "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions",
-    "wireFormat": "openai",
-    "priority": 156,
-    "noAuth": true,
-    "hidden": false,
-    "deprecated": false,
-    "notice": {
-      "apiKeyUrl": "https://endpoints.kepler.ai.cloud.ovh.net"
-    },
-    "serviceKinds": [
-      "llm"
-    ],
-    "authHint": "",
-    "modelsCount": 8,
-    "sampleModels": [
-      "Qwen3.6-27B",
-      "Qwen3.8-27B",
-      "Qwen3.5-397B-A17B",
-      "gpt-oss-120b",
-      "gpt-oss-20b",
-      "Mistral-Small-3.2-24B-Instruct-2506"
-    ]
-  },
-  {
-    "id": "freepi",
-    "name": "FreePI",
-    "alias": "fp",
-    "aliases": [
-      "freepi",
-      "free-pi"
-    ],
+    "id": "zed",
+    "name": "Zed",
+    "alias": "zd",
     "category": "oauth",
     "authType": "oauth",
-    "authModes": [
-      "oauth",
-      "apikey"
-    ],
-    "color": "#3B82F6",
-    "textIcon": "FP",
-    "website": "https://freepi.ai",
-    "apiKeyUrl": "https://freepi.ai",
-    "baseUrl": "https://api.freepi.ai/v1/chat/completions",
+    "color": "#A855F7",
+    "textIcon": "ZE",
+    "website": "https://zed.dev",
+    "apiKeyUrl": "https://zed.dev",
+    "baseUrl": "https://cloud.zed.dev/completions",
     "wireFormat": "openai",
-    "priority": 85,
+    "priority": 999,
     "noAuth": false,
     "hidden": false,
     "deprecated": false,
     "notice": {
-      "signupUrl": "https://freepi.ai"
+      "signupUrl": "https://zed.dev/native_app_signin"
     },
     "serviceKinds": [
       "llm"
     ],
     "authHint": "",
-    "modelsCount": 29,
-    "sampleModels": [
-      "particle",
-      "deepseek-v4.1-flash",
-      "glm-5.3-flash",
-      "deepseek-v4-flash",
-      "deepseek-v4-pro",
-      "deepseek-v4.1-flash-1017-ultrafast"
-    ]
-  },
-  {
-    "id": "aws-quick",
-    "name": "Amazon Quick",
-    "alias": "aq",
-    "category": "oauth",
-    "authType": "oauth",
-    "authModes": [
-      "oauth"
-    ],
-    "color": "#FF9900",
-    "textIcon": "AW",
-    "website": "https://quick.aws.com",
-    "apiKeyUrl": "https://quick.aws.com",
-    "baseUrl": "",
-    "wireFormat": "openai",
-    "priority": 10,
-    "noAuth": false,
-    "hidden": false,
-    "deprecated": false,
-    "notice": {
-      "signupUrl": "https://quick.aws.com"
-    },
-    "serviceKinds": [
-      "llm"
-    ],
-    "authHint": "",
-    "modelsCount": 4,
-    "sampleModels": [
-      "fast",
-      "balanced",
-      "smart",
-      "advanced"
-    ]
-  },
-  {
-    "id": "jetbrains",
-    "name": "JetBrains AI (Grazie)",
-    "alias": "jb",
-    "aliases": [
-      "jetbrains",
-      "grazie",
-      "junie"
-    ],
-    "category": "oauth",
-    "authType": "oauth",
-    "authModes": [
-      "oauth"
-    ],
-    "color": "#7FFA8F",
-    "textIcon": "JB",
-    "website": "https://www.jetbrains.com/ai/",
-    "apiKeyUrl": "https://account.jetbrains.com",
-    "baseUrl": "https://api.jetbrains.ai/user/v5/llm/openai/v1/chat/completions",
-    "wireFormat": "openai",
-    "priority": 95,
-    "noAuth": false,
-    "hidden": false,
-    "deprecated": false,
-    "notice": {
-      "signupUrl": "https://account.jetbrains.com"
-    },
-    "serviceKinds": [
-      "llm"
-    ],
-    "authHint": "",
-    "modelsCount": 1,
-    "sampleModels": [
-      "gpt-6-luna"
-    ]
-  },
-  {
-    "id": "gptme",
-    "name": "GPT.me (Luna / Terra, keyless)",
-    "alias": "gptme",
-    "aliases": [
-      "gm",
-      "gpt-me",
-      "gptme-web",
-      "gpt6-me"
-    ],
-    "category": "free",
-    "authType": "none",
-    "authModes": [
-      "none"
-    ],
-    "color": "#0FA37F",
-    "textIcon": "GM",
-    "website": "https://gpt.me/chat",
-    "apiKeyUrl": "https://gpt.me/chat",
-    "baseUrl": "https://gpt.me/api/chat",
-    "wireFormat": "openai",
-    "priority": 86,
-    "noAuth": true,
-    "hidden": false,
-    "deprecated": false,
-    "notice": {
-      "apiKeyUrl": "https://gpt.me/chat"
-    },
-    "serviceKinds": [
-      "llm"
-    ],
-    "authHint": "",
-    "modelsCount": 2,
-    "sampleModels": [
-      "gpt-6-luna",
-      "gpt-6-1-terra"
-    ]
-  },
-  {
-    "id": "kilo-free",
-    "name": "Kilo Free (No Auth)",
-    "alias": "kf",
-    "aliases": [
-      "kilo-gateway",
-      "kilocode-free"
-    ],
-    "category": "free",
-    "authType": "none",
-    "authModes": [
-      "none"
-    ],
-    "color": "#FF6B35",
-    "textIcon": "KF",
-    "website": "https://kilo.ai",
-    "apiKeyUrl": "https://kilo.ai",
-    "baseUrl": "https://api.kilo.ai/api/openrouter/chat/completions",
-    "wireFormat": "openai",
-    "priority": 157,
-    "noAuth": true,
-    "hidden": false,
-    "deprecated": false,
-    "notice": {
-      "signupUrl": "https://kilo.ai"
-    },
-    "serviceKinds": [
-      "llm"
-    ],
-    "authHint": "",
-    "modelsCount": 13,
-    "sampleModels": [
-      "kilo-auto/free",
-      "openrouter/free",
-      "baidu/ernie-5.5-flash-preview:free",
-      "nvidia/nemotron-3-ultra-550b-a55b:free",
-      "nvidia/nemotron-3.5-super-vl:free",
-      "nvidia/nemotron-3.5-lightning:free"
-    ]
+    "modelsCount": 0,
+    "sampleModels": []
   }
 ];

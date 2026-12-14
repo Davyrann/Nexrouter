@@ -220,3 +220,117 @@ func TestEmptyBaseURLAndBinaryProvidersPassConfigTest(t *testing.T) {
 		t.Fatalf("expected newly added providers to report IsQuotaSupportedProvider=true")
 	}
 }
+
+func TestDeepSeekHashV1AndPow(t *testing.T) {
+	got := DeepSeekHashV1("test-vector")
+	want := "1ae2d398ed7a06d75003192a551a3ba41fcaafdaccdab3ea9a2c5f9ec6627f54"
+	if got != want {
+		t.Fatalf("DeepSeekHashV1(\"test-vector\") = %q, want %q", got, want)
+	}
+	challengeHex := DeepSeekHashV1("ds-prefix-3")
+	nonce := FindDeepSeekPowNonce("ds-prefix-", challengeHex, 10)
+	if nonce != 3 {
+		t.Fatalf("expected PoW nonce 3, got %d", nonce)
+	}
+}
+
+func TestGoogleAIPlanTranslations(t *testing.T) {
+	req := GeminiToInteractionsBody("gemini-2.5-pro", map[string]any{
+		"systemInstruction": map[string]any{
+			"parts": []any{map[string]any{"text": "Be concise"}},
+		},
+		"contents": []any{
+			map[string]any{
+				"role":  "user",
+				"parts": []any{map[string]any{"text": "Hello"}},
+			},
+		},
+	})
+	if req["model"] != "gemini-2.5-pro" || req["system_instruction"] != "Be concise" {
+		t.Fatalf("unexpected Interactions body: %+v", req)
+	}
+
+	folder := NewInteractionsToGeminiFolder("gemini-2.5-pro")
+	events := folder.Push(map[string]any{
+		"event_type": "step.start",
+		"index":      float64(0),
+		"step": map[string]any{
+			"type":    "model_output",
+			"content": []any{map[string]any{"text": "Hi there"}},
+		},
+	})
+	if len(events) == 0 {
+		t.Fatalf("expected folded Gemini SSE event, got %+v", events)
+	}
+	b, _ := json.Marshal(events[0])
+	if !strings.Contains(string(b), "Hi there") {
+		t.Fatalf("expected Hi there in folded Gemini SSE event, got %s", string(b))
+	}
+}
+
+func TestChatGPTWebHelpers(t *testing.T) {
+	cookieStr, accessTok, devID := NormalizeChatGPTCredential("oai-did=did-123; __Secure-next-auth.session-token=sess-abc")
+	if !strings.Contains(cookieStr, "__Secure-next-auth.session-token=sess-abc") || devID == "" || accessTok != "" {
+		t.Fatalf("unexpected NormalizeChatGPTCredential result: cookie=%q tok=%q dev=%q", cookieStr, accessTok, devID)
+	}
+	tok, err := SolveChatGPTPow("0.12345", "0fffff", "did-123")
+	if err != nil || !strings.HasPrefix(tok, "gAAAAAB") {
+		t.Fatalf("SolveChatGPTPow failed: tok=%q err=%v", tok, err)
+	}
+}
+
+func TestAdcodeRecipeAndSanitize(t *testing.T) {
+	recipe, err := getAdcodeRecipe()
+	if err != nil {
+		t.Fatalf("getAdcodeRecipe: %v", err)
+	}
+	if recipe.ChatURL != "https://adcode.bluethenics.com/v1/ai/tagflow/chat/completions" {
+		t.Fatalf("unexpected adcode ChatURL: %q", recipe.ChatURL)
+	}
+	sanitized := SanitizeAdcodePayload(map[string]any{
+		"model":       "adcode/heabsy-3-5-sonnet",
+		"temperature": 0.5,
+		"messages":    []any{map[string]any{"role": "user", "content": "hi"}},
+	}, "heabsy-3-5-sonnet")
+	if sanitized["model"] != "heabsy-3-5-sonnet" {
+		t.Fatalf("unexpected sanitized model: %v", sanitized["model"])
+	}
+}
+
+func TestUpstreamAuthHeadersAndCline(t *testing.T) {
+	if got := formatClineBearerToken("eyJhbGciOiJub25lIn0.eyJzdWIiOiIxIn0.sig"); got != "workos:eyJhbGciOiJub25lIn0.eyJzdWIiOiIxIn0.sig" {
+		t.Fatalf("formatClineBearerToken(jwt) = %q", got)
+	}
+	if got := formatClineBearerToken("workos:eyJhbGciOiJub25lIn0.eyJzdWIiOiIxIn0.sig"); got != "workos:eyJhbGciOiJub25lIn0.eyJzdWIiOiIxIn0.sig" {
+		t.Fatalf("formatClineBearerToken(workos:jwt) = %q", got)
+	}
+
+	req := httptest.NewRequest(http.MethodPost, "https://api.anthropic.com/v1/messages", nil)
+	applyUpstreamAuthHeaders(req, "claude", "claude", &storage.ProviderConnection{
+		Provider:    "claude",
+		AuthType:    "oauth",
+		AccessToken: "claude-oauth-tok",
+	}, nil)
+	if req.Header.Get("Authorization") != "Bearer claude-oauth-tok" || req.Header.Get("anthropic-version") == "" {
+		t.Fatalf("missing claude OAuth headers: %+v", req.Header)
+	}
+
+	kimiReq := httptest.NewRequest(http.MethodPost, "https://api.kimi.com/coding/v1/messages", nil)
+	applyUpstreamAuthHeaders(kimiReq, "kimi", "claude", &storage.ProviderConnection{
+		Provider:    "kimi",
+		AccessToken: "kimi-tok",
+	}, nil)
+	if kimiReq.Header.Get("X-Msh-Platform") == "" {
+		t.Fatalf("expected X-Msh-Platform header on kimi")
+	}
+
+	kiloReq := httptest.NewRequest(http.MethodPost, "https://api.kilocode.ai/api/openrouter/chat/completions", nil)
+	applyUpstreamAuthHeaders(kiloReq, "kilocode", "openai", &storage.ProviderConnection{
+		Provider:             "kilocode",
+		AccessToken:          "kilo-tok",
+		ProviderSpecificData: map[string]any{"orgId": "org-99"},
+	}, nil)
+	if kiloReq.Header.Get("X-Kilocode-OrganizationID") != "org-99" {
+		t.Fatalf("expected X-Kilocode-OrganizationID header, got %q", kiloReq.Header.Get("X-Kilocode-OrganizationID"))
+	}
+}

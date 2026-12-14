@@ -144,3 +144,36 @@ func TestCapabilitiesDetectionAndAutoSwitch(t *testing.T) {
 		t.Fatalf("CapabilityAutoSwitch = %v, want %v", reordered, wantOrder)
 	}
 }
+
+func TestXRouterParityCatalogAndAliases(t *testing.T) {
+	all := ListProviders()
+	if len(all) < 153 {
+		t.Fatalf("expected at least 153 providers in catalog, got %d", len(all))
+	}
+
+	aliasCases := map[string]string{
+		"gaip":     "google-ai-plan",
+		"adc":      "adcode",
+		"ocg":      "opencode-go",
+		"ocz":      "opencode-zen",
+		"kf":       "kilo-free",
+		"dsw":      "deepseek-web",
+		"cgw":      "chatgpt-web",
+		"desearch": "desearch",
+	}
+	for alias, want := range aliasCases {
+		if got := ResolveProviderID(alias); got != want {
+			t.Fatalf("ResolveProviderID(%q) = %q, want %q", alias, got, want)
+		}
+	}
+
+	for _, id := range []string{"google-ai-plan", "adcode", "desearch", "opencode-go", "opencode-zen"} {
+		if _, ok := GetProvider(id); !ok {
+			t.Fatalf("expected provider %q in GetProvider", id)
+		}
+	}
+
+	if ag, ok := GetProvider("antigravity"); !ok || ag.BaseURL == "" {
+		t.Fatalf("expected antigravity provider with BaseURL, got ok=%v", ok)
+	}
+}

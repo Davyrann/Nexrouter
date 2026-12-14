@@ -100,8 +100,7 @@ func (e *Engine) executeCloudCodeAssist(
 	ua := "google-api-nodejs-client/9.15.1 gemini-cli/0.34.0"
 	baseURL := "https://cloudcode-pa.googleapis.com/v1internal"
 	if isAG {
-		ua = "google-api-nodejs-client/9.15.1 vscode-antigravity/1.107.0"
-		baseURL = "https://daily-cloudcode-pa.sandbox.googleapis.com/v1internal"
+		ua = "antigravity/hub/2.34.0 darwin/arm64"
 	}
 	if strings.TrimSpace(conn.BaseURL) != "" && !strings.Contains(conn.BaseURL, "example.com") {
 		b := strings.TrimRight(strings.TrimSpace(conn.BaseURL), "/")
@@ -118,15 +117,33 @@ func (e *Engine) executeCloudCodeAssist(
 	}
 
 	projectID := resolveCloudCodeProjectID(ctx, client, conn, token, ua)
+	isLegacyFakePid := strings.HasPrefix(projectID, "cloudaicompanion-proj-") ||
+		regexp.MustCompile(`^(useful|bright|swift|calm|bold)-(fuze|wave|spark|flow|core)-[a-f0-9]+$`).MatchString(strings.ToLower(projectID))
+	if isAG && (projectID == "" || isLegacyFakePid) {
+		projectID = "aicode-consumers"
+	}
+
+	innerReq := translator.DeepCopyMap(translatedReq)
+	for _, k := range []string{"output_config", "thinking", "reasoning_effort", "reasoning", "enable_thinking", "thinking_budget", "thinkingConfig"} {
+		delete(innerReq, k)
+	}
 	envelope := translator.DeepCopyMap(translatedReq)
 	if _, hasReq := envelope["request"]; !hasReq || strAny(envelope["model"]) == "" {
 		envelope = map[string]any{
 			"model":   res.Model,
-			"request": translatedReq,
+			"request": innerReq,
 		}
 		if projectID != "" {
 			envelope["project"] = projectID
 		}
+	}
+	if isAG {
+		envelope["userAgent"] = "antigravity"
+		envelope["requestId"] = "agent-" + uuid.NewString()[:8]
+		delete(envelope, "requestType")
+	}
+	for _, k := range []string{"output_config", "thinking", "reasoning_effort", "reasoning", "enable_thinking", "thinking_budget", "thinkingConfig"} {
+		delete(envelope, k)
 	}
 
 	action := "generateContent"
@@ -136,18 +153,37 @@ func (e *Engine) executeCloudCodeAssist(
 	targetURL := baseURL + ":" + action
 	b, _ := json.Marshal(envelope)
 
-	req, _ := http.NewRequestWithContext(ctx, http.MethodPost, targetURL, bytes.NewReader(b))
-	req.Header.Set("Authorization", "Bearer "+token)
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("User-Agent", ua)
-	req.Header.Set("X-Goog-Api-Client", "gl-node/20.18.0")
-	if stream {
-		req.Header.Set("Accept", "text/event-stream")
+	buildReq := func(u string) *http.Request {
+		r, _ := http.NewRequestWithContext(ctx, http.MethodPost, u, bytes.NewReader(b))
+		r.Header.Set("Authorization", "Bearer "+token)
+		r.Header.Set("Content-Type", "application/json")
+		r.Header.Set("User-Agent", ua)
+		if isAG {
+			r.Header.Set("Client-Metadata", `{"ideType":"ANTIGRAVITY","ideName":"antigravity","platform":"PLATFORM_UNSPECIFIED","pluginType":"GEMINI","ideVersion":"2.34.0"}`)
+			r.Header.Set("x-request-source", "local")
+			if projectID != "" && projectID != "aicode-consumers" {
+				r.Header.Set("x-goog-user-project", projectID)
+			}
+		} else {
+			r.Header.Set("X-Goog-Api-Client", "gl-node/20.18.0")
+		}
+		if stream {
+			r.Header.Set("Accept", "text/event-stream")
+		}
+		return r
 	}
 
-	resp, err := client.Do(req)
+	resp, err := client.Do(buildReq(targetURL))
 	if err != nil {
 		return nil, translator.FormatGemini, targetURL, err
+	}
+	if isAG && strings.TrimSpace(conn.BaseURL) == "" && (resp.StatusCode == http.StatusNotFound || resp.StatusCode >= 500) {
+		resp.Body.Close()
+		fallbackURL := "https://daily-cloudcode-pa.sandbox.googleapis.com/v1internal:" + action
+		if fbResp, fbErr := client.Do(buildReq(fallbackURL)); fbErr == nil {
+			resp = fbResp
+			targetURL = fallbackURL
+		}
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		return resp, translator.FormatGemini, targetURL, nil
@@ -664,12 +700,60 @@ func (e *Engine) executeSpecializedHTTP(
 	case "freepi":
 		extraHeaders["x-client-version"] = "0.6.28"
 		extraHeaders["x-session-id"] = uuid.NewString()
+		stripFreePiImageParts(payload)
 		if mt := numAny(payload["max_tokens"]); mt > 0 && mt < 256 {
 			payload["max_tokens"] = 256
 		}
 		if mct := numAny(payload["max_completion_tokens"]); mct > 0 && mct < 256 {
 			payload["max_completion_tokens"] = 256
 		}
+
+	case "mistral":
+		delete(payload, "client_metadata")
+		meta, _ := payload["metadata"].(map[string]any)
+		if meta == nil {
+			meta = map[string]any{}
+		}
+		if strAny(meta["call_source"]) == "" {
+			meta["call_source"] = "vibe_code"
+		}
+		payload["metadata"] = meta
+
+	case "cerebras":
+		delete(payload, "client_metadata")
+		if msgs, ok := payload["messages"].([]any); ok {
+			for _, m := range msgs {
+				mm, ok := m.(map[string]any)
+				if !ok {
+					continue
+				}
+				parts, ok := mm["content"].([]any)
+				if !ok {
+					continue
+				}
+				for i, p := range parts {
+					pm, ok := p.(map[string]any)
+					if !ok || strAny(pm["type"]) != "image_url" {
+						continue
+					}
+					if imgObj, ok := pm["image_url"].(map[string]any); ok {
+						if strings.HasPrefix(strings.ToLower(strAny(imgObj["url"])), "data:image/gif") {
+							parts[i] = map[string]any{
+								"type": "text",
+								"text": "[image gif omitted: unsupported by Cerebras]",
+							}
+						}
+					}
+				}
+			}
+		}
+
+	case "kilo-free":
+		extraHeaders["X-KILOCODE-EDITORNAME"] = "XRouter"
+		extraHeaders["Authorization"] = ""
+
+	case "ovh":
+		extraHeaders["Authorization"] = ""
 
 	case "cline", "clinepass":
 		extraHeaders["HTTP-Referer"] = "https://cline.bot"
@@ -702,8 +786,24 @@ func (e *Engine) executeSpecializedHTTP(
 		extraHeaders["X-Conversation-Message-ID"] = strings.ReplaceAll(uuid.NewString(), "-", "")
 
 	case "glm", "glm-cn", "zcode":
-		if prov == "zcode" && secret == "" && conn != nil && conn.ProviderSpecificData != nil {
-			secret = strAny(conn.ProviderSpecificData["zcodeJwtToken"])
+		if conn != nil && conn.ProviderSpecificData != nil {
+			if prov == "zcode" && secret == "" {
+				secret = strAny(conn.ProviderSpecificData["zcodeJwtToken"])
+			}
+			if strAny(conn.ProviderSpecificData["zcodePlan"]) == "start-plan" {
+				if customBase := strings.TrimSpace(strAny(conn.ProviderSpecificData["zcodeBaseUrl"])); customBase != "" {
+					baseURL = strings.TrimRight(customBase, "/") + "/chat/completions"
+				}
+			}
+			if projTok := strings.TrimSpace(strAny(conn.ProviderSpecificData["zcodeProjectToken"])); projTok != "" {
+				secret = projTok
+			}
+			if orgID := strings.TrimSpace(strAny(conn.ProviderSpecificData["zcodeOrganizationId"])); orgID != "" {
+				extraHeaders["Bigmodel-Organization"] = orgID
+			}
+			if projID := strings.TrimSpace(strAny(conn.ProviderSpecificData["zcodeProjectId"])); projID != "" {
+				extraHeaders["Bigmodel-Project"] = projID
+			}
 		}
 		extraHeaders["User-Agent"] = "ZCode/3.16.3"
 		extraHeaders["HTTP-Referer"] = "https://zcode.z.ai"
@@ -801,6 +901,13 @@ func (e *Engine) executeSpecializedHTTP(
 		}
 		targetURL = buildUpstreamChatURL(baseURL, respFmt, res.Model, stream)
 	}
+	if cp, ok := catalog.GetProvider(res.Provider); ok && cp.URLSuffix != "" && !strings.Contains(targetURL, cp.URLSuffix) {
+		if strings.Contains(targetURL, "?") && strings.HasPrefix(cp.URLSuffix, "?") {
+			targetURL += "&" + strings.TrimPrefix(cp.URLSuffix, "?")
+		} else {
+			targetURL += cp.URLSuffix
+		}
+	}
 
 	payloadBytes, err := json.Marshal(payload)
 	if err != nil {
@@ -828,6 +935,10 @@ func (e *Engine) executeSpecializedHTTP(
 			return nil, respFmt, targetURL, cErr
 		}
 		client = c
+	}
+
+	if prov == "freepi" && secret != "" {
+		ensureFreePiLaunchHandshake(ctx, client, secret)
 	}
 
 	resp, err := client.Do(req)

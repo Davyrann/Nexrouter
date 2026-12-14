@@ -1258,5 +1258,199 @@ func ParseQueryFromPastedURL(pasted string) (url.Values, bool) {
 	return vals, true
 }
 
+// ---------- ADCode (Firebase Auth) ----------
+
+const defaultAdcodeFBKeyB64 = "QUl6YVN5QVRaelg1RncySGpSMzRWeEIzVVFXVG1sanByQTV1WHFF"
+
+// GetAdcodeFBKey returns ADCODE_FB_KEY from env or the default Firebase web key.
+func GetAdcodeFBKey() string {
+	if v := strings.TrimSpace(os.Getenv("ADCODE_FB_KEY")); v != "" {
+		return v
+	}
+	b, err := base64.StdEncoding.DecodeString(defaultAdcodeFBKeyB64)
+	if err != nil {
+		return ""
+	}
+	return string(b)
+}
+
+func formatAdcodeFirebaseError(msg string) string {
+	up := strings.ToUpper(strings.TrimSpace(msg))
+	switch {
+	case up == "":
+		return "ADCode authentication error."
+	case strings.Contains(up, "API KEY NOT VALID") || strings.Contains(up, "API_KEY_INVALID"):
+		return "Invalid Firebase Web Key configuration."
+	case strings.Contains(up, "EMAIL_NOT_FOUND"):
+		return "Email not found. Please register a new account."
+	case strings.Contains(up, "INVALID_PASSWORD") || strings.Contains(up, "INVALID_LOGIN_CREDENTIALS"):
+		return "Invalid email or password."
+	case strings.Contains(up, "EMAIL_EXISTS"):
+		return "Email is already registered. Please use Login."
+	case strings.Contains(up, "OPERATION_NOT_ALLOWED"):
+		return "Email/password sign-in is disabled for this Firebase project."
+	case strings.Contains(up, "TOO_MANY_ATTEMPTS_TRY_LATER"):
+		return "Too many failed attempts. Please try again later."
+	case strings.Contains(up, "WEAK_PASSWORD"):
+		return "Password must be at least 6 characters."
+	case strings.Contains(up, "INVALID_EMAIL"):
+		return "Invalid email format."
+	case strings.Contains(up, "INVALID_REFRESH_TOKEN"):
+		return "Invalid or expired refresh token."
+	default:
+		return msg
+	}
+}
+
+func extractFirebaseErrMsg(data map[string]any, raw string) string {
+	if data != nil {
+		if e, ok := data["error"].(map[string]any); ok {
+			if m := strVal(e["message"]); m != "" {
+				return formatAdcodeFirebaseError(m)
+			}
+		} else if s := strVal(data["error"]); s != "" {
+			return formatAdcodeFirebaseError(s)
+		}
+	}
+	if strings.TrimSpace(raw) != "" {
+		return formatAdcodeFirebaseError(raw)
+	}
+	return "ADCode authentication failed"
+}
+
+// AdcodeLogin signs in with email + password via Firebase Identity Toolkit.
+func AdcodeLogin(ctx context.Context, email, password string) (*TokenResult, error) {
+	email = strings.TrimSpace(email)
+	password = strings.TrimSpace(password)
+	if email == "" || password == "" {
+		return nil, errors.New("email and password are required")
+	}
+	fbKey := GetAdcodeFBKey()
+	endpoint := "https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=" + url.QueryEscape(fbKey)
+	status, data, raw, err := doJSONRequest(ctx, http.MethodPost, endpoint, nil, map[string]any{
+		"email":             email,
+		"password":          password,
+		"returnSecureToken": true,
+	}, 20*time.Second)
+	if err != nil {
+		return nil, err
+	}
+	rt := strVal(data["refreshToken"])
+	if status < 200 || status >= 300 || rt == "" {
+		return nil, errors.New(extractFirebaseErrMsg(data, raw))
+	}
+	resolvedEmail := firstNonEmpty(strVal(data["email"]), email)
+	return &TokenResult{
+		APIKey:      rt,
+		AuthType:    "oauth",
+		Name:        "ADCode (" + resolvedEmail + ")",
+		DisplayName: "ADCode (" + resolvedEmail + ")",
+		Email:       resolvedEmail,
+		ProviderSpecificData: map[string]any{
+			"refreshToken": rt,
+			"idToken":      strVal(data["idToken"]),
+			"localId":      strVal(data["localId"]),
+			"email":        resolvedEmail,
+			"method":       "password_login",
+			"connectedAt":  time.Now().UTC().Format(time.RFC3339),
+		},
+	}, nil
+}
+
+// AdcodeRegister creates a new ADCode Firebase account and sends a verification email.
+func AdcodeRegister(ctx context.Context, email, password string) (*TokenResult, bool, error) {
+	email = strings.TrimSpace(email)
+	password = strings.TrimSpace(password)
+	if email == "" || password == "" {
+		return nil, false, errors.New("email and password are required")
+	}
+	if len(password) < 6 {
+		return nil, false, errors.New("password must be at least 6 characters")
+	}
+	fbKey := GetAdcodeFBKey()
+	endpoint := "https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=" + url.QueryEscape(fbKey)
+	status, data, raw, err := doJSONRequest(ctx, http.MethodPost, endpoint, nil, map[string]any{
+		"email":             email,
+		"password":          password,
+		"returnSecureToken": true,
+	}, 20*time.Second)
+	if err != nil {
+		return nil, false, err
+	}
+	rt := strVal(data["refreshToken"])
+	if status < 200 || status >= 300 || rt == "" {
+		return nil, false, errors.New(extractFirebaseErrMsg(data, raw))
+	}
+
+	verificationSent := false
+	if idTok := strVal(data["idToken"]); idTok != "" {
+		oobURL := "https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode?key=" + url.QueryEscape(fbKey)
+		if st, _, _, oErr := doJSONRequest(ctx, http.MethodPost, oobURL, nil, map[string]any{
+			"requestType": "VERIFY_EMAIL",
+			"idToken":     idTok,
+		}, 10*time.Second); oErr == nil && st >= 200 && st < 300 {
+			verificationSent = true
+		}
+	}
+
+	resolvedEmail := firstNonEmpty(strVal(data["email"]), email)
+	return &TokenResult{
+		APIKey:      rt,
+		AuthType:    "oauth",
+		Name:        "ADCode (" + resolvedEmail + ")",
+		DisplayName: "ADCode (" + resolvedEmail + ")",
+		Email:       resolvedEmail,
+		ProviderSpecificData: map[string]any{
+			"refreshToken":     rt,
+			"idToken":          strVal(data["idToken"]),
+			"localId":          strVal(data["localId"]),
+			"email":            resolvedEmail,
+			"method":           "password_register",
+			"verificationSent": verificationSent,
+			"connectedAt":      time.Now().UTC().Format(time.RFC3339),
+		},
+	}, verificationSent, nil
+}
+
+// AdcodeImportToken validates and imports an ADCode Firebase refreshToken or idToken.
+func AdcodeImportToken(ctx context.Context, token string) (*TokenResult, error) {
+	tok := strings.TrimSpace(token)
+	if tok == "" {
+		return nil, errors.New("token is required")
+	}
+	verifiedEmail := "Imported Token"
+	if !strings.HasPrefix(tok, "eyJ") {
+		fbKey := GetAdcodeFBKey()
+		form := url.Values{}
+		form.Set("grant_type", "refresh_token")
+		form.Set("refresh_token", tok)
+		status, data, raw, err := doFormPost(ctx, "https://securetoken.googleapis.com/v1/token?key="+url.QueryEscape(fbKey), nil, form, 20*time.Second)
+		if err != nil {
+			return nil, err
+		}
+		if status < 200 || status >= 300 || strVal(data["id_token"]) == "" {
+			return nil, errors.New(extractFirebaseErrMsg(data, raw))
+		}
+		if uid := strVal(data["user_id"]); uid != "" {
+			if len(uid) > 8 {
+				uid = uid[:8]
+			}
+			verifiedEmail = "User " + uid
+		}
+	}
+	return &TokenResult{
+		APIKey:      tok,
+		AuthType:    "oauth",
+		Name:        "ADCode (" + verifiedEmail + ")",
+		DisplayName: "ADCode (" + verifiedEmail + ")",
+		Email:       verifiedEmail,
+		ProviderSpecificData: map[string]any{
+			"refreshToken": tok,
+			"method":       "token_import",
+			"connectedAt":  time.Now().UTC().Format(time.RFC3339),
+		},
+	}, nil
+}
+
 // Keep unused bytes import satisfied if build tags differ.
 var _ = bytes.Compare

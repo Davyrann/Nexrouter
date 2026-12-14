@@ -66,10 +66,14 @@ type CatalogProvider struct {
 	BaseURL       string      `json:"baseUrl"`
 	AuthHeader    string      `json:"authHeader"`
 	AuthPrefix    string      `json:"authPrefix"`
-	NoAuth        bool        `json:"noAuth"`
-	ForceStream   bool        `json:"forceStream"`
-	Description   string      `json:"description"`
-	DefaultModels []ModelSpec `json:"defaultModels"`
+	NoAuth        bool              `json:"noAuth"`
+	ForceStream   bool              `json:"forceStream"`
+	Aliases       []string          `json:"aliases,omitempty"`
+	Headers       map[string]string `json:"headers,omitempty"`
+	URLSuffix     string            `json:"urlSuffix,omitempty"`
+	ResponsesURL  string            `json:"responsesUrl,omitempty"`
+	Description   string            `json:"description"`
+	DefaultModels []ModelSpec       `json:"defaultModels"`
 }
 
 var builtinProviders = []CatalogProvider{
@@ -499,9 +503,10 @@ var builtinProviders = []CatalogProvider{
 		Category:    "oauth",
 		AuthType:    "oauth",
 		WireFormat:  FormatGemini,
-		BaseURL:     "https://daily-cloudcode-pa.sandbox.googleapis.com",
+		BaseURL:     "https://cloudcode-pa.googleapis.com",
 		AuthHeader:  "Authorization",
 		AuthPrefix:  "Bearer ",
+		Headers:     map[string]string{"User-Agent": "antigravity/hub/2.34.0 darwin/arm64"},
 		Description: "Antigravity OAuth gateway for Gemini and Claude models.",
 		DefaultModels: []ModelSpec{
 			{ID: "gemini-2.5-pro", Name: "Gemini 2.5 Pro (AG)", ContextWindow: 1048576, Kind: "llm", Capabilities: Capabilities{Vision: true, PDF: true, Tools: true, Reasoning: true}},
@@ -525,25 +530,70 @@ func init() {
 		}
 	}
 	// Extra convenience aliases from xrouter.
-	providerByAlias["google"] = "gemini"
-	providerByAlias["dashscope"] = "qwen"
-	providerByAlias["moonshot"] = "kimi"
-	providerByAlias["kimi-coding"] = "kimi"
-	providerByAlias["arena"] = "arena-ai"
-	providerByAlias["zhipu"] = "glm"
-	providerByAlias["ollama-local"] = "ollama"
+	extraAliases := map[string]string{
+		"google":          "gemini",
+		"dashscope":       "qwen",
+		"moonshot":        "kimi",
+		"kimi-coding":     "kimi",
+		"arena":           "arena-ai",
+		"zhipu":           "glm",
+		"ollama-local":    "ollama",
+		"gaip":            "google-ai-plan",
+		"adc":             "adcode",
+		"kf":              "kilo-free",
+		"aq":              "aws-quick",
+		"jb":              "jetbrains",
+		"grazie":          "jetbrains",
+		"junie":           "jetbrains",
+		"fp":              "freepi",
+		"gm":              "gptme",
+		"gcli":            "grok-cli",
+		"gb":              "grok-cli",
+		"dsw":             "deepseek-web",
+		"deepseek-cookie": "deepseek-web",
+		"cgw":             "chatgpt-web",
+		"chatgpt-cookie":  "chatgpt-web",
+		"gweb":            "gemini-web",
+		"gemini-cookie":   "gemini-web",
+		"kweb":            "kimi-web",
+		"kimi-cookie":     "kimi-web",
+		"ocg":             "opencode-go",
+		"ocz":             "opencode-zen",
+		"cbcn":            "codebuddy-cn",
+		"cbai":            "codebuddy-intl",
+		"mmg":             "minimax-code-global",
+		"zc":              "zcode",
+		"qd":              "qoder",
+		"qdcn":            "qoder-cn",
+		"tr":              "trae",
+		"ws":              "windsurf",
+		"zd":              "zed",
+		"venice-ai":       "venice",
+		"veniceai":        "venice",
+	}
+	for k, v := range extraAliases {
+		providerByAlias[k] = v
+	}
 
-	// Merge full 150-provider xrouter catalog without overriding built-in entries or aliases.
+	// Merge full xrouter catalog: enrich built-in entries with new models/headers/metadata and add missing providers.
 	type xrouterEntry struct {
-		ID         string   `json:"id"`
-		Alias      string   `json:"alias"`
-		Name       string   `json:"name"`
-		Category   string   `json:"category"`
-		AuthType   string   `json:"authType"`
-		WireFormat string   `json:"wireFormat"`
-		BaseURL    string   `json:"baseUrl"`
-		NoAuth     bool     `json:"noAuth"`
-		Models     []string `json:"models"`
+		ID           string            `json:"id"`
+		Alias        string            `json:"alias"`
+		Aliases      []string          `json:"aliases"`
+		Name         string            `json:"name"`
+		Category     string            `json:"category"`
+		AuthType     string            `json:"authType"`
+		WireFormat   string            `json:"wireFormat"`
+		BaseURL      string            `json:"baseUrl"`
+		URLSuffix    string            `json:"urlSuffix"`
+		ResponsesURL string            `json:"responsesUrl"`
+		NoAuth       bool              `json:"noAuth"`
+		Headers      map[string]string `json:"headers"`
+		Models       []string          `json:"models"`
+	}
+	builtinIdx := make(map[string]int, len(builtinProviders))
+	for i, p := range builtinProviders {
+		builtinIdx[p.ID] = i
 	}
 	var xr []xrouterEntry
 	if err := json.Unmarshal(xrouterCatalogJSON, &xr); err == nil {
@@ -551,7 +601,47 @@ func init() {
 			if item.ID == "" {
 				continue
 			}
-			if _, exists := providerByID[item.ID]; exists {
+			if idx, exists := builtinIdx[item.ID]; exists {
+				existing := &builtinProviders[idx]
+				seenModels := make(map[string]struct{}, len(existing.DefaultModels))
+				for _, m := range existing.DefaultModels {
+					seenModels[strings.ToLower(m.ID)] = struct{}{}
+				}
+				for _, mid := range item.Models {
+					if mid == "" {
+						continue
+					}
+					if _, ok := seenModels[strings.ToLower(mid)]; !ok {
+						seenModels[strings.ToLower(mid)] = struct{}{}
+						existing.DefaultModels = append(existing.DefaultModels, ModelSpec{
+							ID:           mid,
+							Name:         mid,
+							Kind:         "llm",
+							Capabilities: GetModelCapabilities(existing.ID, mid),
+						})
+					}
+				}
+				if len(existing.Headers) == 0 && len(item.Headers) > 0 {
+					existing.Headers = item.Headers
+				}
+				if existing.URLSuffix == "" && item.URLSuffix != "" {
+					existing.URLSuffix = item.URLSuffix
+				}
+				if existing.ResponsesURL == "" && item.ResponsesURL != "" {
+					existing.ResponsesURL = item.ResponsesURL
+				}
+				if len(existing.Aliases) == 0 && len(item.Aliases) > 0 {
+					existing.Aliases = item.Aliases
+				}
+				for _, al := range item.Aliases {
+					low := strings.ToLower(strings.TrimSpace(al))
+					if low != "" {
+						if _, ok := providerByAlias[low]; !ok {
+							providerByAlias[low] = existing.ID
+						}
+					}
+				}
+				providerByID[existing.ID] = *existing
 				continue
 			}
 			wf := normalizeWireFormat(item.WireFormat)
@@ -568,6 +658,7 @@ func init() {
 			cp := CatalogProvider{
 				ID:            item.ID,
 				Alias:         item.Alias,
+				Aliases:       item.Aliases,
 				Name:          item.Name,
 				Category:      item.Category,
 				AuthType:      item.AuthType,
@@ -576,6 +667,9 @@ func init() {
 				AuthHeader:    authHeader,
 				AuthPrefix:    authPrefix,
 				NoAuth:        item.NoAuth,
+				Headers:       item.Headers,
+				URLSuffix:     item.URLSuffix,
+				ResponsesURL:  item.ResponsesURL,
 				DefaultModels: models,
 			}
 			builtinProviders = append(builtinProviders, cp)
@@ -585,6 +679,14 @@ func init() {
 			if cp.Alias != "" {
 				if _, ok := providerByAlias[strings.ToLower(cp.Alias)]; !ok {
 					providerByAlias[strings.ToLower(cp.Alias)] = cp.ID
+				}
+			}
+			for _, al := range cp.Aliases {
+				low := strings.ToLower(strings.TrimSpace(al))
+				if low != "" {
+					if _, ok := providerByAlias[low]; !ok {
+						providerByAlias[low] = cp.ID
+					}
 				}
 			}
 		}

@@ -100,7 +100,7 @@ const isCompatible = computed(
 const regionOptions = computed<SelectOption[]>(() =>
   (props.meta?.regions || []).map((r) => ({
     value: r.id,
-    label: r.name,
+    label: r.name || r.label || r.id,
   })),
 );
 

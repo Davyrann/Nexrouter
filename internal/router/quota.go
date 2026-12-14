@@ -228,6 +228,7 @@ var quotaSupportedProviders = map[string]string{
 	"qoder":               "Qoder",
 	"qoder-cn":            "Qoder CN",
 	"vercel-ai-gateway":   "Vercel AI Gateway",
+	"adcode":              "ADCode",
 	"xiaomi-mimo":         "Xiaomi MiMo",
 	"zcode":               "ZCode",
 	"zed":                 "Zed",
@@ -519,12 +520,14 @@ func (e *Engine) fetchConnectionQuota(ctx context.Context, conn storage.Provider
 		quotas, plan, fetchErr = fetchOpenCodeZenQuota(reqCtx, client, secret)
 	case "commandcode":
 		quotas, plan, fetchErr = fetchCommandCodeQuota(reqCtx, client, secret)
+	case "adcode":
+		quotas, plan, fetchErr = fetchAdcodeQuota(reqCtx, client, conn, secret)
 	case "jetbrains":
 		quotas, plan, fetchErr = fetchJetBrainsQuota(reqCtx, client, conn, secret)
 	case "ollama":
 		quotas, plan, fetchErr = fetchOllamaQuota(reqCtx, client, secret)
 	case "xiaomi-mimo":
-		quotas, plan, fetchErr = fetchXiaomiMimoQuota(reqCtx, client, secret)
+		quotas, plan, fetchErr = fetchXiaomiMimoQuota(reqCtx, client, conn, secret)
 	default:
 		fetchErr = fmt.Errorf("quota checking not implemented for %s", provID)
 	}
@@ -2279,9 +2282,85 @@ func fetchOllamaQuota(ctx context.Context, client *http.Client, apiKey string) (
 	return out, "Ollama Cloud", nil
 }
 
+// --- ADCode (xrouter adcode.js) ---
+
+func fetchAdcodeQuota(ctx context.Context, client *http.Client, conn storage.ProviderConnection, token string) ([]QuotaWindow, string, error) {
+	recipe, err := getAdcodeRecipe()
+	if err != nil {
+		return nil, "ADCode", err
+	}
+	if recipe.UsageURL == "" {
+		return nil, "ADCode", fmt.Errorf("ADCode usage endpoint unavailable")
+	}
+	if token == "" {
+		token = conn.APIKey
+	}
+	headers := map[string]string{
+		"Authorization": "Bearer " + token,
+		"Accept":        "application/json",
+	}
+	if recipe.UA != "" {
+		headers["User-Agent"] = recipe.UA
+	}
+	for k, v := range recipe.Headers {
+		headers[k] = v
+	}
+	status, body, raw, err := doQuotaJSON(ctx, client, http.MethodGet, recipe.UsageURL, headers, nil)
+	if err != nil {
+		return nil, "ADCode", err
+	}
+	if status < 200 || status >= 300 || body == nil {
+		return nil, "ADCode", fmt.Errorf("HTTP %d: %s", status, truncateErr(raw))
+	}
+	data := body
+	if d, ok := body["data"].(map[string]any); ok {
+		data = d
+	}
+	plan := firstNonEmptyStr(strAny(data["plan"]), strAny(data["tier"]), strAny(body["plan"]), "ADCode")
+	resetAt := firstReset(data, "resetAt", "reset_at", "resetTime", "resetDate")
+	limit, hasLimit := firstNum(data, "limit", "quota", "total", "dailyLimit", "monthlyLimit")
+	used, hasUsed := firstNum(data, "used", "usage", "consumed")
+	rem, hasRem := firstNum(data, "remaining", "balance", "left")
+	if hasLimit && limit > 0 {
+		if !hasUsed && hasRem {
+			used = math.Max(0, limit-rem)
+		}
+		return []QuotaWindow{makePercentWindow("usage", "Usage", used, limit, "", resetAt)}, plan, nil
+	}
+	if pct, ok := firstNum(data, "usedPercent", "percent", "usagePercent"); ok {
+		return []QuotaWindow{makePercentWindow("usage", "Usage", pct, 100, "%", resetAt)}, plan, nil
+	}
+	return []QuotaWindow{}, plan, nil
+}
+
 // --- Xiaomi MiMo (xrouter xiaomi-mimo.js) ---
 
-func fetchXiaomiMimoQuota(ctx context.Context, client *http.Client, token string) ([]QuotaWindow, string, error) {
+func fetchXiaomiMimoQuota(ctx context.Context, client *http.Client, conn storage.ProviderConnection, token string) ([]QuotaWindow, string, error) {
+	if conn.ProviderSpecificData != nil && strAny(conn.ProviderSpecificData["mimoPassToken"]) != "" {
+		if cookieStr, err := GetMimoAccountCookie(ctx, client, conn.ProviderSpecificData); err == nil && cookieStr != "" {
+			status, body, _, reqErr := doQuotaJSON(ctx, client, http.MethodGet, "https://aistudio.xiaomimimo.com/api/user/usage", map[string]string{
+				"Cookie":  cookieStr,
+				"Origin":  "https://aistudio.xiaomimimo.com",
+				"Referer": "https://aistudio.xiaomimimo.com/",
+			}, nil)
+			if reqErr == nil && status >= 200 && status < 300 && body != nil {
+				data, _ := body["data"].(map[string]any)
+				if data == nil {
+					data = body
+				}
+				if pctRem, ok := numVal(data["percent"]); ok {
+					pctRem = math.Max(0, math.Min(100, math.Round(pctRem)))
+					resetAt := normalizeResetISO(data["resetAt"])
+					if resetAt == "" {
+						if rd := strAny(data["resetDate"]); rd != "" {
+							resetAt = rd + "T00:00:00Z"
+						}
+					}
+					return []QuotaWindow{makePercentWindow("weekly", "Weekly", 100-pctRem, 100, "%", resetAt)}, "Xiaomi MiMo", nil
+				}
+			}
+		}
+	}
 	status, body, raw, err := doQuotaJSON(ctx, client, http.MethodGet, "https://aistudio.xiaomimimo.com/open-apis/v1/user/usage", map[string]string{
 		"Authorization": "Bearer " + token,
 		"X-Mimo-Source": "mimocode-cli",

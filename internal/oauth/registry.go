@@ -2,13 +2,16 @@ package oauth
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/base64"
+	"encoding/hex"
 	"fmt"
 	"net/http"
 	"net/url"
 	"os"
 	"runtime"
 	"strings"
+	"sync"
 	"time"
 
 	"nexroute/internal/storage"
@@ -106,6 +109,33 @@ var providerSpecs = map[string]ProviderSpec{
 		RefreshURL:   "https://oauth2.googleapis.com/token",
 		UserInfoURL:  "https://www.googleapis.com/oauth2/v1/userinfo",
 		Scope:        "https://www.googleapis.com/auth/cloud-platform https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/userinfo.profile",
+	},
+	"google-ai-plan": {
+		ID:           "google-ai-plan",
+		FlowType:     FlowAuthorizationCodePKCE,
+		CallbackPath: "/callback",
+		ClientID:     envOrDefault("GOOGLE_AI_PLAN_OAUTH_CLIENT_ID", ""),
+		ClientSecret: envOrDefault("GOOGLE_AI_PLAN_OAUTH_CLIENT_SECRET", ""),
+		AuthorizeURL: "https://accounts.google.com/o/oauth2/v2/auth",
+		TokenURL:     "https://oauth2.googleapis.com/token",
+		RefreshURL:   "https://oauth2.googleapis.com/token",
+		Scope:        "openid email profile https://www.googleapis.com/auth/generative-language.peruserquota",
+	},
+	"opencode-go": {
+		ID:            "opencode-go",
+		FlowType:      FlowDeviceCode,
+		ClientID:      "opencode-cli",
+		DeviceCodeURL: "https://opencode.ai/console/auth/device/code",
+		TokenURL:      "https://opencode.ai/console/auth/device/token",
+		RefreshURL:    "https://opencode.ai/console/auth/device/token",
+	},
+	"opencode-zen": {
+		ID:            "opencode-zen",
+		FlowType:      FlowDeviceCode,
+		ClientID:      "opencode-cli",
+		DeviceCodeURL: "https://opencode.ai/console/auth/device/code",
+		TokenURL:      "https://opencode.ai/console/auth/device/token",
+		RefreshURL:    "https://opencode.ai/console/auth/device/token",
 	},
 	"cline": {
 		ID:           "cline",
@@ -392,6 +422,19 @@ func GenerateAuthData(ctx context.Context, providerName, redirectURI string, met
 		q.Set("access_type", "offline")
 		q.Set("prompt", "consent")
 		out.AuthURL = spec.AuthorizeURL + "?" + q.Encode()
+	case "google-ai-plan":
+		q := url.Values{}
+		q.Set("client_id", spec.ClientID)
+		q.Set("redirect_uri", redirectURI)
+		q.Set("response_type", "code")
+		q.Set("scope", spec.Scope)
+		q.Set("access_type", "offline")
+		q.Set("prompt", "consent")
+		q.Set("code_challenge", codeChallenge)
+		q.Set("code_challenge_method", "S256")
+		q.Set("state", state)
+		q.Set("nonce", gaipNonceFromChallenge(codeChallenge))
+		out.AuthURL = spec.AuthorizeURL + "?" + q.Encode()
 	case "cline", "clinepass":
 		q := url.Values{}
 		q.Set("client_type", "extension")
@@ -505,6 +548,8 @@ func ExchangeTokens(ctx context.Context, providerName, code, redirectURI, codeVe
 		return exchangeAntigravity(ctx, spec, code, redirectURI)
 	case "gemini-cli":
 		return exchangeGeminiCLI(ctx, spec, code, redirectURI)
+	case "google-ai-plan":
+		return exchangeGoogleAIPlan(ctx, spec, code, redirectURI, codeVerifier)
 	case "cline", "clinepass":
 		return exchangeCline(ctx, spec, code, redirectURI)
 	case "gitlab":
@@ -560,6 +605,8 @@ func RequestDeviceCode(ctx context.Context, providerName, codeChallenge string, 
 		return requestMiniMaxDeviceCode(ctx, spec, codeChallenge)
 	case "kiro":
 		return requestKiroDeviceCode(ctx, opts)
+	case "opencode-go", "opencode-zen":
+		return requestOpenCodeDeviceCode(ctx, spec)
 	default:
 		return nil, fmt.Errorf("device code flow not implemented for %s", spec.ID)
 	}
@@ -597,9 +644,61 @@ func PollForToken(ctx context.Context, providerName, deviceCode, codeVerifier st
 		return pollMiniMaxToken(ctx, spec, deviceCode, codeVerifier, extra)
 	case "kiro":
 		return pollKiroToken(ctx, deviceCode, extra)
+	case "opencode-go", "opencode-zen":
+		return pollOpenCodeToken(ctx, spec, deviceCode)
 	default:
 		return nil, fmt.Errorf("device code poll not implemented for %s", spec.ID)
 	}
+}
+
+type refreshFlight struct {
+	done chan struct{}
+	res  *TokenResult
+	err  error
+}
+
+type refreshCacheEntry struct {
+	res       *TokenResult
+	expiresAt time.Time
+}
+
+var (
+	refreshDedupMu     sync.Mutex
+	refreshInFlight    = map[string]*refreshFlight{}
+	refreshRecentCache = map[string]refreshCacheEntry{}
+)
+
+func dedupRefresh(provider, refreshToken string, fn func() (*TokenResult, error)) (*TokenResult, error) {
+	sum := sha256.Sum256([]byte(refreshToken))
+	key := provider + ":" + hex.EncodeToString(sum[:16])
+
+	refreshDedupMu.Lock()
+	if ent, ok := refreshRecentCache[key]; ok && time.Now().Before(ent.expiresAt) {
+		refreshDedupMu.Unlock()
+		return ent.res, nil
+	}
+	if fl, ok := refreshInFlight[key]; ok {
+		refreshDedupMu.Unlock()
+		<-fl.done
+		return fl.res, fl.err
+	}
+	fl := &refreshFlight{done: make(chan struct{})}
+	refreshInFlight[key] = fl
+	refreshDedupMu.Unlock()
+
+	res, err := fn()
+
+	refreshDedupMu.Lock()
+	fl.res = res
+	fl.err = err
+	if err == nil && res != nil && res.AccessToken != "" {
+		refreshRecentCache[key] = refreshCacheEntry{res: res, expiresAt: time.Now().Add(30 * time.Second)}
+	}
+	delete(refreshInFlight, key)
+	close(fl.done)
+	refreshDedupMu.Unlock()
+
+	return res, err
 }
 
 // RefreshConnectionToken refreshes an expiring OAuth connection using its refreshToken.
@@ -611,6 +710,12 @@ func RefreshConnectionToken(ctx context.Context, conn storage.ProviderConnection
 	if !ok {
 		return nil, fmt.Errorf("no OAuth refresh config for provider %s", conn.Provider)
 	}
+	return dedupRefresh(spec.ID, conn.RefreshToken, func() (*TokenResult, error) {
+		return refreshConnectionTokenUncached(ctx, spec, conn)
+	})
+}
+
+func refreshConnectionTokenUncached(ctx context.Context, spec ProviderSpec, conn storage.ProviderConnection) (*TokenResult, error) {
 	switch spec.ID {
 	case "claude":
 		status, data, raw, err := doJSONRequest(ctx, http.MethodPost, spec.RefreshURL, nil, map[string]any{
@@ -628,6 +733,200 @@ func RefreshConnectionToken(ctx context.Context, conn storage.ProviderConnection
 			AccessToken:  strVal(data["access_token"]),
 			RefreshToken: firstNonEmpty(strVal(data["refresh_token"]), conn.RefreshToken),
 			ExpiresIn:    intVal(data["expires_in"]),
+		}, nil
+	case "codex":
+		status, data, raw, err := doJSONRequest(ctx, http.MethodPost, spec.RefreshURL, nil, map[string]any{
+			"client_id":     spec.ClientID,
+			"grant_type":    "refresh_token",
+			"refresh_token": conn.RefreshToken,
+		}, 20*time.Second)
+		if err != nil {
+			return nil, err
+		}
+		if status < 200 || status >= 300 || strVal(data["access_token"]) == "" {
+			low := strings.ToLower(raw)
+			if strings.Contains(low, "refresh_token_reused") || strings.Contains(low, "refresh_token_expired") ||
+				strings.Contains(low, "refresh_token_invalidated") || strings.Contains(low, "invalid_grant") {
+				return nil, fmt.Errorf("unrecoverable_refresh_error: codex refresh token invalid (%d): %s", status, raw)
+			}
+			return nil, fmt.Errorf("codex refresh failed (%d): %s", status, raw)
+		}
+		return &TokenResult{
+			AccessToken:  strVal(data["access_token"]),
+			RefreshToken: firstNonEmpty(strVal(data["refresh_token"]), conn.RefreshToken),
+			IDToken:      strVal(data["id_token"]),
+			ExpiresIn:    firstPositive(intVal(data["expires_in"]), 3600),
+		}, nil
+	case "google-ai-plan":
+		return RefreshGoogleAIPlanToken(ctx, spec, conn.RefreshToken, conn.ProviderSpecificData)
+	case "opencode-go", "opencode-zen":
+		status, data, raw, err := doJSONRequest(ctx, http.MethodPost, spec.RefreshURL, map[string]string{
+			"User-Agent": "opencode/1.18.31",
+		}, map[string]any{
+			"grant_type":    "refresh_token",
+			"refresh_token": conn.RefreshToken,
+			"client_id":     spec.ClientID,
+		}, 20*time.Second)
+		if err != nil {
+			return nil, err
+		}
+		if status < 200 || status >= 300 || strVal(data["access_token"]) == "" {
+			if status == 400 && strVal(data["error"]) == "invalid_grant" {
+				return nil, fmt.Errorf("invalid_grant: opencode refresh token rejected")
+			}
+			return nil, fmt.Errorf("opencode refresh failed (%d): %s", status, raw)
+		}
+		psd := map[string]any{}
+		if oid := strVal(data["org_id"]); oid != "" {
+			psd["orgId"] = oid
+		}
+		return &TokenResult{
+			AccessToken:          strVal(data["access_token"]),
+			RefreshToken:         firstNonEmpty(strVal(data["refresh_token"]), conn.RefreshToken),
+			ExpiresIn:            firstPositive(intVal(data["expires_in"]), 3600),
+			ProviderSpecificData: psd,
+		}, nil
+	case "codebuddy-cn", "codebuddy-intl":
+		domain := "www.codebuddy.ai"
+		if spec.ID == "codebuddy-cn" {
+			domain = "copilot.tencent.com"
+		}
+		status, data, raw, err := doJSONRequest(ctx, http.MethodPost, spec.RefreshURL, map[string]string{
+			"User-Agent":            "CLI/2.108.1 CodeBuddy/2.108.1",
+			"X-Requested-With":      "XMLHttpRequest",
+			"X-Domain":              domain,
+			"X-Refresh-Token":       conn.RefreshToken,
+			"X-Auth-Refresh-Source": "plugin",
+			"X-Product":             "SaaS",
+		}, map[string]any{}, 20*time.Second)
+		if err != nil {
+			return nil, err
+		}
+		inner, _ := data["data"].(map[string]any)
+		tok := ""
+		if inner != nil {
+			tok = strVal(inner["accessToken"])
+		}
+		if status < 200 || status >= 300 || tok == "" {
+			return nil, fmt.Errorf("%s refresh failed (%d): %s", spec.ID, status, raw)
+		}
+		return &TokenResult{
+			AccessToken:  tok,
+			RefreshToken: firstNonEmpty(strVal(inner["refreshToken"]), conn.RefreshToken),
+			ExpiresIn:    firstPositive(intVal(inner["expiresIn"]), 3600),
+		}, nil
+	case "minimax-code", "minimax-code-global":
+		form := url.Values{}
+		form.Set("grant_type", "refresh_token")
+		form.Set("refresh_token", conn.RefreshToken)
+		form.Set("client_id", spec.ClientID)
+		form.Set("scope", spec.Scope)
+		form.Set("audience", spec.Audience)
+		status, data, raw, err := doFormPost(ctx, spec.RefreshURL, nil, form, 20*time.Second)
+		if err != nil {
+			return nil, err
+		}
+		if status < 200 || status >= 300 || strVal(data["access_token"]) == "" {
+			if status == 400 && strVal(data["error"]) == "invalid_grant" {
+				return nil, fmt.Errorf("invalid_grant: minimax refresh token spent/rejected")
+			}
+			return nil, fmt.Errorf("%s refresh failed (%d): %s", spec.ID, status, raw)
+		}
+		return &TokenResult{
+			AccessToken:  strVal(data["access_token"]),
+			RefreshToken: firstNonEmpty(strVal(data["refresh_token"]), conn.RefreshToken),
+			ExpiresIn:    firstPositive(intVal(data["expires_in"]), 3600),
+		}, nil
+	case "nous":
+		tokRes, err := refreshStandardForm(ctx, spec.RefreshURL, spec.ClientID, spec.ClientSecret, conn.RefreshToken, map[string]string{
+			"x-nous-refresh-token": conn.RefreshToken,
+		})
+		if err != nil {
+			return nil, err
+		}
+		// Best-effort agent-key minting.
+		if st, ak, _, akErr := doJSONRequest(ctx, http.MethodPost, "https://portal.nousresearch.com/api/oauth/agent-key", map[string]string{
+			"Authorization": "Bearer " + tokRes.AccessToken,
+		}, map[string]any{"min_ttl_seconds": 7200}, 15*time.Second); akErr == nil && st >= 200 && st < 300 && ak != nil {
+			if apiKey := strVal(ak["api_key"]); apiKey != "" {
+				tokRes.APIKey = apiKey
+				if tokRes.ProviderSpecificData == nil {
+					tokRes.ProviderSpecificData = map[string]any{}
+				}
+				if kid := strVal(ak["key_id"]); kid != "" {
+					tokRes.ProviderSpecificData["agentKeyId"] = kid
+				}
+				if expAt := strVal(ak["expires_at"]); expAt != "" {
+					tokRes.ProviderSpecificData["agentKeyExpiresAt"] = expAt
+				}
+			}
+		}
+		return tokRes, nil
+	case "jetbrains":
+		tokRes, err := refreshStandardForm(ctx, spec.RefreshURL, spec.ClientID, spec.ClientSecret, conn.RefreshToken, nil)
+		if err != nil {
+			return nil, err
+		}
+		if tokRes.IDToken != "" {
+			psd := map[string]any{}
+			if st, lite, _, lErr := doJSONRequest(ctx, http.MethodPost, "https://api.jetbrains.ai/auth/jetbrains-jwt/license/obtain/grazie-lite", map[string]string{
+				"Authorization": "Bearer " + tokRes.IDToken,
+			}, map[string]any{}, 15*time.Second); lErr == nil && st >= 200 && st < 300 && lite != nil {
+				if lic, ok := lite["license"].(map[string]any); ok {
+					if lid := strVal(lic["licenseId"]); lid != "" {
+						psd["licenseId"] = lid
+					}
+				}
+				if gt := strVal(lite["token"]); gt != "" {
+					psd["grazieJwt"] = gt
+				} else if lid := strVal(psd["licenseId"]); lid != "" {
+					if st2, pa, _, pErr := doJSONRequest(ctx, http.MethodPost, "https://api.jetbrains.ai/auth/jetbrains-jwt/provide-access/license/v2", map[string]string{
+						"Authorization": "Bearer " + tokRes.IDToken,
+					}, map[string]any{"licenseId": lid}, 15*time.Second); pErr == nil && st2 >= 200 && st2 < 300 && pa != nil {
+						if gt := strVal(pa["token"]); gt != "" {
+							psd["grazieJwt"] = gt
+						}
+					}
+				}
+			}
+			if len(psd) > 0 {
+				tokRes.ProviderSpecificData = psd
+			}
+		}
+		return tokRes, nil
+	case "glm", "zcode":
+		bizTok := firstNonEmpty(strVal(conn.ProviderSpecificData["oauthAccessToken"]), strVal(conn.ProviderSpecificData["zaiBusinessToken"]), conn.AccessToken, conn.RefreshToken)
+		if bizTok == "" {
+			return nil, fmt.Errorf("%s refresh skipped: missing business/oauth token", spec.ID)
+		}
+		st, data, raw, err := doJSONRequest(ctx, http.MethodPost, "https://api.z.ai/api/auth/z/login", nil, map[string]any{"token": bizTok}, 15*time.Second)
+		if err != nil {
+			return nil, err
+		}
+		inner := data
+		if d, ok := data["data"].(map[string]any); ok {
+			inner = d
+		}
+		jwtTok := ""
+		bizNext := ""
+		if inner != nil {
+			jwtTok = firstNonEmpty(strVal(inner["token"]), strVal(inner["access_token"]), strVal(inner["accessToken"]))
+			bizNext = firstNonEmpty(strVal(inner["access_token"]), strVal(inner["accessToken"]))
+		}
+		if st < 200 || st >= 300 || jwtTok == "" {
+			return nil, fmt.Errorf("%s zcodeJwt refresh failed (%d): %s", spec.ID, st, raw)
+		}
+		psd := map[string]any{
+			"zcodeJwtToken": jwtTok,
+		}
+		if bizNext != "" {
+			psd["zaiBusinessToken"] = bizNext
+		}
+		return &TokenResult{
+			AccessToken:          firstNonEmpty(conn.AccessToken, jwtTok),
+			RefreshToken:         conn.RefreshToken,
+			ExpiresIn:            7200,
+			ProviderSpecificData: psd,
 		}, nil
 	case "cline", "clinepass":
 		status, data, raw, err := doJSONRequest(ctx, http.MethodPost, spec.RefreshURL, nil, map[string]any{
@@ -672,7 +971,7 @@ func RefreshConnectionToken(ctx context.Context, conn storage.ProviderConnection
 		return refreshStandardForm(ctx, strings.TrimRight(baseURL, "/")+"/oauth/token", clientID, "", conn.RefreshToken, nil)
 	case "aws-quick":
 		return refreshAWSQuickToken(ctx, conn.RefreshToken, conn.ProviderSpecificData)
-	case "antigravity", "gemini-cli", "codex", "github", "grok-cli", "xai", "jetbrains", "nous", "minimax-code", "minimax-code-global":
+	case "antigravity", "gemini-cli", "github", "grok-cli", "xai":
 		if spec.RefreshURL == "" {
 			return nil, fmt.Errorf("no refresh url for %s", spec.ID)
 		}

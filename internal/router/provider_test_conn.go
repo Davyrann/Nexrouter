@@ -194,8 +194,10 @@ func (e *Engine) runSpecializedTest(
 
 	case "antigravity", "gemini-cli":
 		ua := "google-api-nodejs-client/9.15.1 gemini-cli/0.34.0"
+		ideType := "IDE_UNSPECIFIED"
 		if prov == "antigravity" {
-			ua = "google-api-nodejs-client/9.15.1 vscode-antigravity/1.107.0"
+			ua = "antigravity/hub/2.34.0 darwin/arm64"
+			ideType = "ANTIGRAVITY"
 		}
 		res := e.executeProbe(ctx, client, conn, translator.FormatGemini, probeSpec{
 			Method: http.MethodPost,
@@ -205,9 +207,88 @@ func (e *Engine) runSpecializedTest(
 				"Content-Type":  "application/json",
 				"User-Agent":    ua,
 			},
-			Body: `{"metadata":{"ideType":"IDE_UNSPECIFIED","platform":"PLATFORM_UNSPECIFIED","pluginType":"GEMINI"}}`,
+			Body: fmt.Sprintf(`{"metadata":{"ideType":%q,"platform":"PLATFORM_UNSPECIFIED","pluginType":"GEMINI"}}`, ideType),
 		}, nowStr, start)
 		return res, true
+
+	case "google-ai-plan":
+		return e.executeProbe(ctx, client, conn, translator.FormatGemini, probeSpec{
+			Method: http.MethodPost,
+			URL:    gaipEndpoint,
+			Headers: map[string]string{
+				"Authorization": "Bearer " + secret,
+				"Content-Type":  "application/json",
+				"User-Agent":    gaipUserAgent,
+			},
+			Body:           `{"model":"gemini-flash-lite-latest","store":false,"stream":false,"input":[{"type":"user_input","content":[{"type":"text","text":"ping"}]}]}`,
+			AcceptStatuses: []int{200, 400, 429},
+		}, nowStr, start), true
+
+	case "adcode":
+		recipe, rErr := getAdcodeRecipe()
+		if rErr != nil {
+			return ProviderTestResult{OK: false, Valid: false, Status: 500, Message: rErr.Error(), Error: rErr.Error(), TestedAt: nowStr}, true
+		}
+		idTok, tErr := resolveAdcodeIDToken(ctx, client, conn, false)
+		if tErr != nil {
+			return ProviderTestResult{OK: false, Valid: false, Status: 401, LatencyMs: time.Since(start).Milliseconds(), Message: tErr.Error(), Error: tErr.Error(), TestedAt: nowStr}, true
+		}
+		return e.executeProbe(ctx, client, conn, translator.FormatOpenAI, probeSpec{
+			Method: http.MethodGet,
+			URL:    recipe.UsageURL,
+			Headers: map[string]string{
+				"Authorization": "Bearer " + idTok,
+				"User-Agent":    recipe.UA,
+			},
+		}, nowStr, start), true
+
+	case "chatgpt-web":
+		_, _, _, cErr := ProbeChatGPTAccount(ctx, client, secret)
+		if cErr != nil {
+			return ProviderTestResult{OK: false, Valid: false, Status: 401, LatencyMs: time.Since(start).Milliseconds(), Message: cErr.Error(), Error: cErr.Error(), TestedAt: nowStr}, true
+		}
+		return ProviderTestResult{OK: true, Valid: true, Status: 200, LatencyMs: time.Since(start).Milliseconds(), Message: "ChatGPT Web session valid", TestedAt: nowStr}, true
+
+	case "venice":
+		if strings.TrimSpace(conn.APIKey) == "" {
+			if _, vErr := mintVeniceAttestationToken(ctx, client, "probe", 1); vErr != nil {
+				return ProviderTestResult{OK: false, Valid: false, Status: 502, LatencyMs: time.Since(start).Milliseconds(), Message: vErr.Error(), Error: vErr.Error(), TestedAt: nowStr}, true
+			}
+			return ProviderTestResult{OK: true, Valid: true, Status: 200, LatencyMs: time.Since(start).Milliseconds(), Message: "Connected to Venice AI (free attestation)", TestedAt: nowStr}, true
+		}
+		return e.executeProbe(ctx, client, conn, translator.FormatOpenAI, probeSpec{
+			Method:  http.MethodGet,
+			URL:     "https://api.venice.ai/api/v1/models",
+			Headers: map[string]string{"Authorization": "Bearer " + secret},
+		}, nowStr, start), true
+
+	case "desearch":
+		return e.executeProbe(ctx, client, conn, translator.FormatOpenAI, probeSpec{
+			Method:  http.MethodGet,
+			URL:     "https://api.desearch.ai/desearch/balance",
+			Headers: map[string]string{"authorization": secret},
+		}, nowStr, start), true
+
+	case "kilo-free":
+		return e.executeProbe(ctx, client, conn, translator.FormatOpenAI, probeSpec{
+			Method: http.MethodGet,
+			URL:    "https://api.kilo.ai/api/gateway/models",
+		}, nowStr, start), true
+
+	case "devin-cli":
+		bin := resolveDevinBinary()
+		if bin == "" {
+			return ProviderTestResult{OK: false, Valid: false, Status: 503, LatencyMs: time.Since(start).Milliseconds(), Message: "Devin CLI binary not found (install devin or set CLI_DEVIN_BIN)", Error: "Devin CLI binary not found", TestedAt: nowStr}, true
+		}
+		return ProviderTestResult{OK: true, Valid: true, Status: 200, LatencyMs: time.Since(start).Milliseconds(), Message: "Devin CLI found at " + bin, TestedAt: nowStr}, true
+
+	case "opencode-zen":
+		tok := firstNonEmptyStr(secret, "public")
+		return e.executeProbe(ctx, client, conn, translator.FormatOpenAI, probeSpec{
+			Method:  http.MethodGet,
+			URL:     "https://opencode.ai/inference/v1/models",
+			Headers: map[string]string{"Authorization": "Bearer " + tok, "User-Agent": "opencode/1.18.31", "x-opencode-client": "cli"},
+		}, nowStr, start), true
 
 	case "codex":
 		if isOAuth {
@@ -385,7 +466,7 @@ func (e *Engine) runSpecializedTest(
 			Method: http.MethodGet,
 			URL:    "https://api.cline.bot/api/v1/users/me",
 			Headers: map[string]string{
-				"Authorization": "Bearer " + secret,
+				"Authorization": "Bearer " + formatClineBearerToken(secret),
 				"Accept":        "application/json",
 				"HTTP-Referer":  "https://cline.bot",
 				"X-Title":       "Cline",
@@ -691,13 +772,13 @@ func (e *Engine) runSpecializedTest(
 			Headers: map[string]string{"Authorization": "Bearer " + tok, "Accept": "application/json"},
 		}, nowStr, start), true
 
-	case "kimi-web", "arena-ai", "chatgpt-web", "claude-web", "copilot-web", "yuanbao-web", "notion-web":
+	case "kimi-web", "arena-ai", "claude-web", "copilot-web", "yuanbao-web", "notion-web":
 		if normalizeCookieSecret(secret) == "" {
 			return ProviderTestResult{OK: false, Valid: false, Status: 401, Message: "Session cookie/token missing", Error: "Session cookie/token missing", TestedAt: nowStr}, true
 		}
 		return ProviderTestResult{OK: true, Valid: true, Status: 200, LatencyMs: time.Since(start).Milliseconds(), Message: "Session credential configured", TestedAt: nowStr}, true
 
-	case "brave-search", "exa", "firecrawl", "google-pse", "jina-reader", "linkup", "ollama-search", "searchapi", "searxng", "serper", "tavily", "tinyfish", "topaz", "xquik", "youcom", "edge-tts", "google-tts", "local-device", "selfhosted-stt", "devin-cli":
+	case "brave-search", "exa", "firecrawl", "google-pse", "jina-reader", "linkup", "ollama-search", "searchapi", "searxng", "serper", "tavily", "tinyfish", "topaz", "xquik", "youcom", "edge-tts", "google-tts", "local-device", "selfhosted-stt":
 		if cp, ok := catalog.GetProvider(prov); ok && !cp.NoAuth && secret == "" {
 			return ProviderTestResult{OK: false, Valid: false, Status: 401, Message: "API key is missing", Error: "API key is missing", TestedAt: nowStr}, true
 		}

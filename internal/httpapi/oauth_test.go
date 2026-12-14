@@ -99,3 +99,24 @@ func TestOAuthAuthorizeAndImports(t *testing.T) {
 		t.Fatalf("expected invalid azure host 400, got %d (%s)", rec4.Code, rec4.Body.String())
 	}
 }
+
+func TestAdcodeAuthValidation(t *testing.T) {
+	srv := newOAuthTestServer(t)
+
+	for _, tc := range []struct {
+		name string
+		body string
+	}{
+		{"invalid-json", "{bad"},
+		{"login-missing-fields", `{"action":"login","email":"a@b.com"}`},
+		{"import-missing-token", `{"action":"import"}`},
+		{"unknown-action", `{"action":"bogus"}`},
+	} {
+		req := httptest.NewRequest(http.MethodPost, "/api/oauth/adcode", strings.NewReader(tc.body))
+		rec := httptest.NewRecorder()
+		srv.ServeHTTP(rec, req)
+		if rec.Code != http.StatusBadRequest {
+			t.Fatalf("%s: expected 400, got %d (%s)", tc.name, rec.Code, rec.Body.String())
+		}
+	}
+}

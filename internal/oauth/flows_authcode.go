@@ -1,10 +1,12 @@
-package oauth
+﻿package oauth
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"net/url"
 	"os"
@@ -207,6 +209,222 @@ func extractProjectID(raw any) string {
 		return strVal(v["id"])
 	}
 	return ""
+}
+
+// ---------- Google AI Plan (PKCE + DPoP-bound tokens) ----------
+
+const googleAIPlanQuotaScope = "https://www.googleapis.com/auth/generative-language.peruserquota"
+
+var (
+	gaipClockMu      sync.Mutex
+	gaipClockOffsetS int64
+)
+
+func gaipNowS() int64 {
+	gaipClockMu.Lock()
+	off := gaipClockOffsetS
+	gaipClockMu.Unlock()
+	return time.Now().Unix() + off
+}
+
+func gaipNonceFromChallenge(codeChallenge string) string {
+	sum := sha256.Sum256([]byte("nonce:" + codeChallenge))
+	return base64.RawURLEncoding.EncodeToString(sum[:])
+}
+
+func doDPoPTokenPost(ctx context.Context, tokenURL, clientID, clientSecret string, form url.Values, proof string) (int, map[string]any, string, string, int64, error) {
+	if clientID != "" {
+		form.Set("client_id", clientID)
+	}
+	if clientSecret != "" {
+		form.Set("client_secret", clientSecret)
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, tokenURL, strings.NewReader(form.Encode()))
+	if err != nil {
+		return 0, nil, "", "", 0, err
+	}
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	req.Header.Set("Accept", "application/json")
+	req.Header.Set("DPoP", proof)
+
+	resp, err := httpClient(30*time.Second).Do(req)
+	if err != nil {
+		return 0, nil, "", "", 0, err
+	}
+	defer resp.Body.Close()
+
+	rawBytes, _ := io.ReadAll(io.LimitReader(resp.Body, 1024*1024))
+	rawText := string(rawBytes)
+	var parsed map[string]any
+	_ = json.Unmarshal(rawBytes, &parsed)
+
+	dpopNonce := strings.TrimSpace(resp.Header.Get("dpop-nonce"))
+	var serverTimeS int64
+	if dh := strings.TrimSpace(resp.Header.Get("date")); dh != "" {
+		if t, err := http.ParseTime(dh); err == nil {
+			serverTimeS = t.Unix()
+		}
+	}
+	return resp.StatusCode, parsed, rawText, dpopNonce, serverTimeS, nil
+}
+
+func exchangeGoogleAIPlan(ctx context.Context, spec ProviderSpec, code, redirectURI, codeVerifier string) (*TokenResult, error) {
+	key, err := GenerateDPoPKey()
+	if err != nil {
+		return nil, err
+	}
+	proof, err := SignDPoPProof(key, spec.TokenURL, SHA256Base64URL(code), gaipNowS(), "")
+	if err != nil {
+		return nil, err
+	}
+
+	form := url.Values{}
+	form.Set("grant_type", "authorization_code")
+	form.Set("code", code)
+	form.Set("code_verifier", codeVerifier)
+	form.Set("redirect_uri", redirectURI)
+
+	status, data, raw, _, _, err := doDPoPTokenPost(ctx, spec.TokenURL, spec.ClientID, spec.ClientSecret, form, proof)
+	if err != nil {
+		return nil, err
+	}
+	if status < 200 || status >= 300 || strVal(data["access_token"]) == "" {
+		errDesc := firstNonEmpty(strVal(data["error_description"]), strVal(data["error"]), raw)
+		return nil, fmt.Errorf("google sign-in failed (%d): %s", status, errDesc)
+	}
+
+	refreshTok := strVal(data["refresh_token"])
+	if refreshTok == "" {
+		return nil, fmt.Errorf("google didn't return a refresh token. Sign in again and approve access")
+	}
+	idToken := strVal(data["id_token"])
+	if idToken == "" {
+		return nil, fmt.Errorf("google didn't return an id_token. Sign in again")
+	}
+	scopeStr := strVal(data["scope"])
+	hasQuotaScope := false
+	for _, s := range strings.Fields(scopeStr) {
+		if s == googleAIPlanQuotaScope {
+			hasQuotaScope = true
+			break
+		}
+	}
+	if !hasQuotaScope {
+		return nil, fmt.Errorf("google didn't grant access to your Google AI plan. Sign in again and approve access")
+	}
+
+	sum := sha256.Sum256([]byte(codeVerifier))
+	expectedNonce := gaipNonceFromChallenge(base64.RawURLEncoding.EncodeToString(sum[:]))
+	claims := DecodeJWTPayload(idToken)
+	if claims == nil {
+		return nil, fmt.Errorf("google returned an invalid identity token")
+	}
+	iss := strVal(claims["iss"])
+	aud := strVal(claims["aud"])
+	sub := strVal(claims["sub"])
+	nonce := strVal(claims["nonce"])
+	exp := int64(intVal(claims["exp"]))
+	if (iss != "https://accounts.google.com" && iss != "accounts.google.com") ||
+		aud != spec.ClientID || sub == "" || nonce != expectedNonce || exp+60 < time.Now().Unix() {
+		return nil, fmt.Errorf("google returned an unexpected identity. Sign in again")
+	}
+
+	// Verify immediate DPoP refresh works (mirrors xrouter google-ai-plan.js).
+	refreshed, rErr := RefreshGoogleAIPlanToken(ctx, spec, refreshTok, map[string]any{"dpopJwk": key.ToMap()})
+	if rErr != nil || refreshed.AccessToken == "" {
+		return nil, fmt.Errorf("google sign-in check failed (token refresh): %v", rErr)
+	}
+
+	psd := map[string]any{
+		"sub":     sub,
+		"dpopJwk": key.ToMap(),
+	}
+	if n, ok := refreshed.ProviderSpecificData["dpopNonce"].(string); ok && n != "" {
+		psd["dpopNonce"] = n
+	}
+	if rtExp := intVal(data["refresh_token_expires_in"]); rtExp > 0 {
+		psd["refreshExpiresAt"] = time.Now().Add(time.Duration(rtExp) * time.Second).UTC().Format(time.RFC3339)
+	}
+
+	return &TokenResult{
+		AccessToken:          refreshed.AccessToken,
+		RefreshToken:         firstNonEmpty(refreshed.RefreshToken, refreshTok),
+		ExpiresIn:            refreshed.ExpiresIn,
+		Scope:                scopeStr,
+		Email:                strVal(claims["email"]),
+		DisplayName:          strVal(claims["email"]),
+		ProviderSpecificData: psd,
+	}, nil
+}
+
+// RefreshGoogleAIPlanToken refreshes a DPoP-bound Google AI Ultra plan token.
+func RefreshGoogleAIPlanToken(ctx context.Context, spec ProviderSpec, refreshToken string, psd map[string]any) (*TokenResult, error) {
+	if strings.TrimSpace(refreshToken) == "" {
+		return nil, fmt.Errorf("missing refresh token")
+	}
+	if psd == nil {
+		return nil, fmt.Errorf("google-ai-plan: connection has no DPoP key, sign in again")
+	}
+	key, ok := IsDPoPPrivateJWK(psd["dpopJwk"])
+	if !ok {
+		return nil, fmt.Errorf("google-ai-plan: connection has no valid DPoP key, sign in again")
+	}
+
+	nonce := strVal(psd["dpopNonce"])
+	nonceRetried := false
+	clockRetried := false
+
+	for {
+		proof, err := SignDPoPProof(key, spec.RefreshURL, RandomJTI(), gaipNowS(), nonce)
+		if err != nil {
+			return nil, err
+		}
+		form := url.Values{}
+		form.Set("grant_type", "refresh_token")
+		form.Set("refresh_token", refreshToken)
+
+		status, data, raw, nextNonce, serverTimeS, err := doDPoPTokenPost(ctx, spec.RefreshURL, spec.ClientID, spec.ClientSecret, form, proof)
+		if err != nil {
+			return nil, err
+		}
+		if nextNonce == "" {
+			nextNonce = nonce
+		}
+		if status >= 200 && status < 300 && strVal(data["access_token"]) != "" {
+			outPSD := map[string]any{}
+			if nextNonce != "" {
+				outPSD["dpopNonce"] = nextNonce
+			}
+			if s := strVal(data["scope"]); s != "" {
+				outPSD["scope"] = s
+			}
+			return &TokenResult{
+				AccessToken:          strVal(data["access_token"]),
+				RefreshToken:         firstNonEmpty(strVal(data["refresh_token"]), refreshToken),
+				ExpiresIn:            firstPositive(intVal(data["expires_in"]), 3600),
+				Scope:                strVal(data["scope"]),
+				ProviderSpecificData: outPSD,
+			}, nil
+		}
+
+		errCode := strVal(data["error"])
+		if status == 400 && errCode == "use_dpop_nonce" && nextNonce != "" && nextNonce != nonce && !nonceRetried {
+			nonceRetried = true
+			nonce = nextNonce
+			continue
+		}
+		if status == 400 && errCode == "invalid_dpop_proof" && serverTimeS > 0 && !clockRetried {
+			clockRetried = true
+			gaipClockMu.Lock()
+			gaipClockOffsetS = serverTimeS - time.Now().Unix()
+			gaipClockMu.Unlock()
+			continue
+		}
+		if errCode == "invalid_grant" || errCode == "unauthorized_client" {
+			return nil, fmt.Errorf("invalid_grant: google-ai-plan grant ended (%s); sign in again", errCode)
+		}
+		return nil, fmt.Errorf("google-ai-plan refresh failed (%d): %s", status, raw)
+	}
 }
 
 func exchangeGeminiCLI(ctx context.Context, spec ProviderSpec, code, redirectURI string) (*TokenResult, error) {

@@ -875,6 +875,76 @@ func strFromMap(m map[string]any, key string) string {
 	return ""
 }
 
+func (s *Server) handleAdcodeAuth(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Action   string `json:"action"`
+		Email    string `json:"email"`
+		Password string `json:"password"`
+		Token    string `json:"token"`
+	}
+	if err := decodeJSON(r, &body); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]any{"error": "Invalid JSON body"})
+		return
+	}
+	action := strings.ToLower(strings.TrimSpace(body.Action))
+	if action == "" {
+		action = "login"
+	}
+
+	switch action {
+	case "login":
+		res, err := oauth.AdcodeLogin(r.Context(), body.Email, body.Password)
+		if err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]any{"error": err.Error()})
+			return
+		}
+		conn, err := oauth.SaveOAuthConnection(s.db, "adcode", res, "")
+		if err != nil {
+			writeJSON(w, http.StatusInternalServerError, map[string]any{"error": err.Error()})
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"success": true, "connection": connectionToDTO(conn)})
+
+	case "register":
+		res, verificationSent, err := oauth.AdcodeRegister(r.Context(), body.Email, body.Password)
+		if err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]any{"error": err.Error()})
+			return
+		}
+		conn, err := oauth.SaveOAuthConnection(s.db, "adcode", res, "")
+		if err != nil {
+			writeJSON(w, http.StatusInternalServerError, map[string]any{"error": err.Error()})
+			return
+		}
+		msg := "Account created and connected."
+		if verificationSent {
+			msg = "Account created! A verification link has been sent to your email. Click the link to activate model quota."
+		}
+		writeJSON(w, http.StatusOK, map[string]any{
+			"success":          true,
+			"verificationSent": verificationSent,
+			"message":          msg,
+			"connection":       connectionToDTO(conn),
+		})
+
+	case "token":
+		res, err := oauth.AdcodeImportToken(r.Context(), body.Token)
+		if err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]any{"error": err.Error()})
+			return
+		}
+		conn, err := oauth.SaveOAuthConnection(s.db, "adcode", res, "")
+		if err != nil {
+			writeJSON(w, http.StatusInternalServerError, map[string]any{"error": err.Error()})
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"success": true, "connection": connectionToDTO(conn)})
+
+	default:
+		writeJSON(w, http.StatusBadRequest, map[string]any{"error": "Unknown ADCode action"})
+	}
+}
+
 func firstStr(vals ...string) string {
 	for _, v := range vals {
 		if strings.TrimSpace(v) != "" {

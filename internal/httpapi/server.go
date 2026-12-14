@@ -154,6 +154,7 @@ func (s *Server) registerRoutes() {
 		mr.Post("/api/quota/{id}/refresh", s.handleRefreshQuota)
 
 		// Provider-specific OAuth, import, and bulk flows.
+		mr.Post("/api/oauth/adcode", s.handleAdcodeAuth)
 		mr.Post("/api/oauth/gitlab/pat", s.handleGitLabPAT)
 		mr.Post("/api/oauth/iflow/cookie", s.handleIFlowCookie)
 		mr.Get("/api/oauth/cursor/auto-import", s.handleCursorAutoImport)

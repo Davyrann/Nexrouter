@@ -22,6 +22,8 @@ const DEVICE_CODE_PROVIDERS = new Set([
   "zcode",
   "minimax-code",
   "minimax-code-global",
+  "opencode-go",
+  "opencode-zen",
 ]);
 
 const PROXY_AUTH_PROVIDERS = new Set(["codex", "xai", "jetbrains", "aws-quick"]);

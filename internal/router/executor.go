@@ -9,9 +9,13 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"os"
+	"regexp"
+	"runtime"
 	"strings"
 	"time"
 
+	"github.com/google/uuid"
 	"golang.org/x/net/proxy"
 
 	"nexroute/internal/catalog"
@@ -296,6 +300,22 @@ func resolveEffectiveBaseURL(provider, baseURL, model string, conn *storage.Prov
 	return baseURL
 }
 
+var workosJWTRe = regexp.MustCompile(`^eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+`)
+
+func formatClineBearerToken(token string) string {
+	t := strings.TrimSpace(token)
+	if t == "" {
+		return ""
+	}
+	if strings.HasPrefix(strings.ToLower(t), "workos:") {
+		return t
+	}
+	if workosJWTRe.MatchString(t) {
+		return "workos:" + t
+	}
+	return t
+}
+
 func applyUpstreamAuthHeaders(req *http.Request, provider, wireFormat string, conn *storage.ProviderConnection, overrides *storage.ProviderOverrideCfg) {
 	req.Header.Set("Content-Type", "application/json")
 	secret := ""
@@ -314,14 +334,50 @@ func applyUpstreamAuthHeaders(req *http.Request, provider, wireFormat string, co
 		}
 	}
 
+	cp, hasCP := catalog.GetProvider(provider)
+	if hasCP && len(cp.Headers) > 0 {
+		for k, v := range cp.Headers {
+			if strings.TrimSpace(k) != "" && v != "" {
+				req.Header.Set(k, v)
+			}
+		}
+	}
+
 	lowProv := strings.ToLower(strings.TrimSpace(provider))
-	if isOAuth && (lowProv == "claude" || lowProv == "anthropic") && secret != "" {
+	isNoAuth := (hasCP && cp.NoAuth) || lowProv == "ovh" || lowProv == "kilo-free" || lowProv == "opencode" || lowProv == "gptme"
+	if isNoAuth && secret == "" {
+		req.Header.Del("Authorization")
+	} else if isOAuth && (lowProv == "claude" || lowProv == "anthropic") && secret != "" {
 		req.Header.Set("Authorization", "Bearer "+secret)
 		req.Header.Set("anthropic-version", "2023-06-01")
-		req.Header.Set("anthropic-beta", "oauth-2025-04-20")
+		req.Header.Set("anthropic-beta", "claude-code-20250219,oauth-2025-04-20,interleaved-thinking-2025-05-14,context-management-2025-06-27,prompt-caching-scope-2026-01-05,structured-outputs-2025-12-15,fast-mode-2026-02-01,redact-thinking-2026-02-12,token-efficient-tools-2026-03-28")
 		req.Header.Set("anthropic-dangerous-direct-browser-access", "true")
+		req.Header.Set("User-Agent", "claude-cli/2.1.337 (external, cli)")
+		req.Header.Set("X-App", "cli")
+		req.Header.Set("X-Stainless-Runtime", "node")
+		req.Header.Set("X-Stainless-Lang", "js")
+		req.Header.Set("X-Stainless-Retry-Count", "0")
+		req.Header.Set("X-Stainless-Timeout", "600")
 	} else if isOAuth && (lowProv == "antigravity" || lowProv == "gemini-cli" || lowProv == "gemini") && secret != "" {
 		req.Header.Set("Authorization", "Bearer "+secret)
+	} else if (lowProv == "cline" || lowProv == "clinepass") && secret != "" {
+		req.Header.Set("Authorization", "Bearer "+formatClineBearerToken(secret))
+		req.Header.Set("HTTP-Referer", "https://cline.bot")
+		req.Header.Set("X-Title", "Cline")
+		req.Header.Set("X-PLATFORM", runtime.GOOS)
+		req.Header.Set("X-CLIENT-TYPE", "nexroute")
+		req.Header.Set("X-CLIENT-VERSION", "1.0.0")
+		req.Header.Set("X-CORE-VERSION", "1.0.0")
+		req.Header.Set("X-IS-MULTIROOT", "false")
+	} else if (lowProv == "minimax-code" || lowProv == "minimax-code-global") && secret != "" {
+		req.Header.Set("Authorization", "Bearer "+secret)
+		req.Header.Set("x-api-key", "sk-xxx")
+		req.Header.Set("anthropic-version", "2023-06-01")
+		req.Header.Set("User-Agent", "MiniMaxAgent")
+		req.Header.Set("X-Mavis-Agent-Id", "main")
+		_, tzOff := time.Now().Zone()
+		req.Header.Set("X-Mavis-Timezone-Offset", fmt.Sprintf("%d", tzOff))
+		req.Header.Set("X-Mavis-Session-Id", uuid.NewString())
 	} else if lowProv == "zed" && conn != nil && secret != "" {
 		uid, _ := conn.ProviderSpecificData["userId"].(string)
 		if uid != "" {
@@ -337,11 +393,9 @@ func applyUpstreamAuthHeaders(req *http.Request, provider, wireFormat string, co
 	} else {
 		authHeader := "Authorization"
 		authPrefix := "Bearer "
-		if cp, ok := catalog.GetProvider(provider); ok {
-			if cp.AuthHeader != "" {
-				authHeader = cp.AuthHeader
-				authPrefix = cp.AuthPrefix
-			}
+		if hasCP && cp.AuthHeader != "" {
+			authHeader = cp.AuthHeader
+			authPrefix = cp.AuthPrefix
 		} else if wireFormat == translator.FormatClaude {
 			authHeader = "x-api-key"
 			authPrefix = ""
@@ -352,9 +406,68 @@ func applyUpstreamAuthHeaders(req *http.Request, provider, wireFormat string, co
 
 		if secret != "" {
 			req.Header.Set(authHeader, authPrefix+secret)
+			if strings.HasPrefix(lowProv, "anthropic-compatible-") || (!hasCP && wireFormat == translator.FormatClaude) {
+				req.Header.Set("Authorization", "Bearer "+secret)
+			}
 		}
 		if wireFormat == translator.FormatClaude {
 			req.Header.Set("anthropic-version", "2023-06-01")
+		}
+	}
+
+	// Provider-specific header hooks.
+	switch lowProv {
+	case "kimi":
+		devID := ""
+		if conn != nil && conn.ProviderSpecificData != nil {
+			devID, _ = conn.ProviderSpecificData["deviceId"].(string)
+		}
+		if strings.TrimSpace(devID) == "" {
+			devID = fmt.Sprintf("kimi-%d", time.Now().UnixMilli())
+		}
+		host, _ := os.Hostname()
+		if host == "" {
+			host = "unknown"
+		}
+		req.Header.Set("X-Msh-Platform", "nexroute")
+		req.Header.Set("X-Msh-Version", "1.0.0")
+		req.Header.Set("X-Msh-Device-Name", host)
+		req.Header.Set("X-Msh-Device-Model", runtime.GOOS+" "+runtime.GOARCH)
+		req.Header.Set("X-Msh-Device-Id", strings.TrimSpace(devID))
+	case "kilocode":
+		if conn != nil && conn.ProviderSpecificData != nil {
+			if oid, _ := conn.ProviderSpecificData["orgId"].(string); strings.TrimSpace(oid) != "" {
+				req.Header.Set("X-Kilocode-OrganizationID", strings.TrimSpace(oid))
+			}
+		}
+	case "muse":
+		if conn != nil && strings.TrimSpace(conn.AccessToken) != "" && strings.TrimSpace(conn.APIKey) == "" {
+			req.Header.Set("x-api-version", "1.0.0")
+		} else {
+			req.Header.Del("x-api-version")
+		}
+	case "commandcode":
+		req.Header.Set("x-command-code-version", "0.25.7")
+		req.Header.Set("x-cli-environment", "cli")
+	}
+
+	// Strip first-party Claude Code headers on non-official anthropic-compatible custom nodes.
+	if strings.HasPrefix(lowProv, "anthropic-compatible-") && req.URL != nil && !strings.Contains(req.URL.Host, "anthropic.com") {
+		req.Header.Del("anthropic-dangerous-direct-browser-access")
+		req.Header.Del("x-app")
+		if b := req.Header.Get("anthropic-beta"); b != "" {
+			var kept []string
+			for _, part := range strings.Split(b, ",") {
+				p := strings.TrimSpace(part)
+				if p != "" && p != "claude-code-20250219" {
+					kept = append(kept, p)
+				}
+			}
+			if len(kept) > 0 {
+				req.Header.Set("anthropic-beta", strings.Join(kept, ","))
+			} else {
+				req.Header.Del("anthropic-beta")
+			}
 		}
 	}
 
@@ -413,6 +526,22 @@ func (e *Engine) doUpstreamRequest(
 		return e.executeKimiWeb(ctx, conn, toOpenAIBody(), res.Model, settings)
 	case "gemini-web":
 		return e.executeGeminiWeb(ctx, conn, toOpenAIBody(), res.Model, settings)
+	case "google-ai-plan":
+		return e.executeGoogleAIPlan(ctx, res, conn, translatedReq, stream, settings)
+	case "deepseek-web":
+		return e.executeDeepSeekWeb(ctx, conn, toOpenAIBody(), res.Model, settings)
+	case "chatgpt-web":
+		return e.executeChatGPTWeb(ctx, conn, toOpenAIBody(), res.Model, settings)
+	case "venice":
+		return e.executeVenice(ctx, res, conn, toOpenAIBody(), translatedReq, stream, settings)
+	case "adcode":
+		return e.executeAdcode(ctx, conn, toOpenAIBody(), res.Model, settings)
+	case "devin-cli":
+		return e.executeDevinCLI(ctx, toOpenAIBody(), res.Model)
+	case "xiaomi-mimo":
+		return e.executeXiaomiMimo(ctx, res, conn, toOpenAIBody(), translatedReq, stream, settings)
+	case "opencode-go", "opencode-zen", "opencode":
+		return e.executeOpenCode(ctx, res, conn, toOpenAIBody(), translatedReq, stream, settings)
 	case "antigravity", "gemini-cli":
 		return e.executeCloudCodeAssist(ctx, res, conn, translatedReq, stream, settings)
 	case "vertex", "vertex-partner":
