@@ -1012,8 +1012,16 @@ func openaiReqToOllama(in map[string]any) (map[string]any, error) {
 	if v, ok := in["stop"]; ok {
 		opts["stop"] = v
 	}
+	if rawOpts, ok := in["options"].(map[string]any); ok {
+		for k, v := range rawOpts {
+			opts[k] = v
+		}
+	}
 	if len(opts) > 0 {
 		out["options"] = opts
+	}
+	if think, ok := in["think"]; ok {
+		out["think"] = think
 	}
 	if tools, ok := in["tools"]; ok {
 		out["tools"] = tools

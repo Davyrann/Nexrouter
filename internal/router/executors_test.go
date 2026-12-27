@@ -287,13 +287,35 @@ func TestAdcodeRecipeAndSanitize(t *testing.T) {
 	if recipe.ChatURL != "https://adcode.bluethenics.com/v1/ai/tagflow/chat/completions" {
 		t.Fatalf("unexpected adcode ChatURL: %q", recipe.ChatURL)
 	}
+	if recipe.UA != "ADCode/3.1.0" {
+		t.Fatalf("expected ADCode/3.1.0 UA, got %q", recipe.UA)
+	}
+	usageHdrs := buildAdcodeUsageHeaders("tok-123", recipe.UA)
+	if usageHdrs["Authorization"] != "Bearer tok-123" || usageHdrs["User-Agent"] != "ADCode/3.1.0" {
+		t.Fatalf("unexpected usage headers: %+v", usageHdrs)
+	}
+
 	sanitized := SanitizeAdcodePayload(map[string]any{
-		"model":       "adcode/heabsy-3-5-sonnet",
-		"temperature": 0.5,
-		"messages":    []any{map[string]any{"role": "user", "content": "hi"}},
-	}, "heabsy-3-5-sonnet")
-	if sanitized["model"] != "heabsy-3-5-sonnet" {
+		"model":            "adcode/tagflow-code-flash-1",
+		"temperature":      0.5,
+		"reasoning_effort": "medium",
+		"messages":         []any{map[string]any{"role": "user", "content": "hi"}},
+	}, "tagflow-code-flash-1")
+	if sanitized["model"] != "tagflow-code-flash-1" {
 		t.Fatalf("unexpected sanitized model: %v", sanitized["model"])
+	}
+	if sanitized["reasoning_effort"] != "high" {
+		t.Fatalf("expected flash medium -> high, got %v", sanitized["reasoning_effort"])
+	}
+
+	flashMin := SanitizeAdcodePayload(map[string]any{"reasoning_effort": "minimal"}, "tagflow-code-flash-1")
+	if flashMin["reasoning_effort"] != "low" {
+		t.Fatalf("expected flash minimal -> low, got %v", flashMin["reasoning_effort"])
+	}
+
+	proMed := SanitizeAdcodePayload(map[string]any{"reasoning_effort": "medium"}, "tagflow-code-27b")
+	if proMed["reasoning_effort"] != "medium" {
+		t.Fatalf("expected tagflow-code-27b medium preserved, got %v", proMed["reasoning_effort"])
 	}
 }
 
@@ -324,6 +346,16 @@ func TestUpstreamAuthHeadersAndCline(t *testing.T) {
 		t.Fatalf("expected X-Msh-Platform header on kimi")
 	}
 
+	kimiPlatformReq := httptest.NewRequest(http.MethodPost, "https://api.moonshot.ai/v1/chat/completions", nil)
+	applyUpstreamAuthHeaders(kimiPlatformReq, "kimi", "openai", &storage.ProviderConnection{
+		Provider: "kimi",
+		AuthType: "apikey",
+		APIKey:   "sk-moonshot-regular",
+	}, nil)
+	if kimiPlatformReq.Header.Get("X-Msh-Platform") != "" {
+		t.Fatalf("expected no X-Msh-Platform header on Moonshot platform key")
+	}
+
 	kiloReq := httptest.NewRequest(http.MethodPost, "https://api.kilocode.ai/api/openrouter/chat/completions", nil)
 	applyUpstreamAuthHeaders(kiloReq, "kilocode", "openai", &storage.ProviderConnection{
 		Provider:             "kilocode",
@@ -332,5 +364,91 @@ func TestUpstreamAuthHeadersAndCline(t *testing.T) {
 	}, nil)
 	if kiloReq.Header.Get("X-Kilocode-OrganizationID") != "org-99" {
 		t.Fatalf("expected X-Kilocode-OrganizationID header, got %q", kiloReq.Header.Get("X-Kilocode-OrganizationID"))
+	}
+}
+
+func TestChatGPTPlanPrepareAndScope(t *testing.T) {
+	if HasChatGPTPlanScope(map[string]any{"scopes": []any{"openid", "profile"}}) {
+		t.Fatalf("expected HasChatGPTPlanScope=false without chatgpt.tokens.use.direct")
+	}
+	if !HasChatGPTPlanScope(map[string]any{"scopes": []any{"openid", "chatgpt.tokens.use.direct"}}) {
+		t.Fatalf("expected HasChatGPTPlanScope=true with chatgpt.tokens.use.direct")
+	}
+
+	prepared, err := PrepareChatGPTRequest("gpt-6.3-astra", map[string]any{
+		"temperature": 0.7,
+		"_internal":   true,
+		"input": []any{
+			map[string]any{"role": "system", "content": "Be brief"},
+			map[string]any{"role": "user", "content": "Hi"},
+		},
+		"tools": []any{
+			map[string]any{"type": "web_search"},
+			map[string]any{
+				"type": "namespace",
+				"name": "ns",
+				"tools": []any{
+					map[string]any{"type": "function", "name": "lookup"},
+				},
+			},
+		},
+	})
+	if err != nil {
+		t.Fatalf("PrepareChatGPTRequest: %v", err)
+	}
+	if _, hasTemp := prepared["temperature"]; hasTemp {
+		t.Fatalf("expected temperature stripped")
+	}
+	if _, hasInt := prepared["_internal"]; hasInt {
+		t.Fatalf("expected _internal stripped")
+	}
+	if prepared["store"] != false || prepared["stream"] != true {
+		t.Fatalf("expected store=false, stream=true")
+	}
+	inp := prepared["input"].([]any)
+	first := inp[0].(map[string]any)
+	if first["type"] != "additional_tools" || first["role"] != "developer" {
+		t.Fatalf("expected client tools moved to additional_tools, got %+v", first)
+	}
+	second := inp[1].(map[string]any)
+	if second["role"] != "developer" {
+		t.Fatalf("expected system role converted to developer, got %v", second["role"])
+	}
+}
+
+func TestFreePIDualUpstreamAndErrorRules(t *testing.T) {
+	if !isFreePiAPIKeyConnection(&storage.ProviderConnection{Provider: "freepi", AuthType: "apikey", APIKey: "fp_key"}) {
+		t.Fatalf("expected apikey connection to be detected as FreePI API key")
+	}
+	if isFreePiAPIKeyConnection(&storage.ProviderConnection{Provider: "freepi", AuthType: "oauth", AccessToken: "tok"}) {
+		t.Fatalf("expected oauth connection not to be detected as FreePI API key")
+	}
+
+	d := ClassifyProviderError("freepi", 403, `{"error":{"code":"intrusion_blocked"}}`, 2, "")
+	if !d.ShouldFallback || d.ShouldLock || d.Cooldown != 0 || d.PermanentDead {
+		t.Fatalf("expected freepi intrusion_blocked to rotate without locking, got %+v", d)
+	}
+	d2 := ClassifyProviderError("freepi", 429, `{"code":"concurrent","message":"one request at a time"}`, 1, "")
+	if !d2.ShouldFallback || d2.ShouldLock || d2.Cooldown != 0 {
+		t.Fatalf("expected freepi concurrent to rotate without locking, got %+v", d2)
+	}
+}
+
+func TestKimiPlatformKeyAndKiroBudget(t *testing.T) {
+	if isKimiPlatformAPIKey("sk-kimi-12345") {
+		t.Fatalf("expected sk-kimi- key not to be treated as Moonshot platform key")
+	}
+	if !isKimiPlatformAPIKey("sk-regular-moonshot") {
+		t.Fatalf("expected regular key to be treated as Moonshot platform key")
+	}
+	if got := ClampKiroThinkingBudget(99999); got != kiroThinkingBudgetMax {
+		t.Fatalf("expected Kiro budget clamped to %d, got %d", kiroThinkingBudgetMax, got)
+	}
+	fields := BuildKiroAdditionalModelRequestFields(map[string]any{
+		"thinking": map[string]any{"budget_tokens": 50000},
+	}, "output_config")
+	th := fields["thinking"].(map[string]any)
+	if th["type"] != "enabled" || th["budget_tokens"] != 32000 {
+		t.Fatalf("unexpected Kiro thinking fields: %+v", fields)
 	}
 }

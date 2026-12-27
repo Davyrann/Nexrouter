@@ -266,8 +266,52 @@ func buildKiroConversationPayload(model string, body map[string]any, conn *stora
 	if profileArn != "" {
 		payload["profileArn"] = profileArn
 	}
-	payload["inferenceConfig"] = map[string]any{"maxTokens": 32000}
+	payload["inferenceConfig"] = map[string]any{"maxTokens": kiroThinkingBudgetMax}
 	return payload
+}
+
+const (
+	kiroThinkingBudgetDefault = 16000
+	kiroThinkingBudgetMax     = 32000
+)
+
+func ClampKiroThinkingBudget(budget int) int {
+	if budget <= 0 {
+		budget = kiroThinkingBudgetDefault
+	}
+	if budget < 1 {
+		return 1
+	}
+	if budget > kiroThinkingBudgetMax {
+		return kiroThinkingBudgetMax
+	}
+	return budget
+}
+
+func BuildKiroAdditionalModelRequestFields(body map[string]any, effortPath string) map[string]any {
+	if effortPath == "reasoning" {
+		if r, ok := body["reasoning"].(map[string]any); ok && strAny(r["effort"]) != "" {
+			return map[string]any{"reasoning": map[string]any{"effort": strAny(r["effort"])}}
+		}
+	}
+	if oc, ok := body["output_config"].(map[string]any); ok && oc["effort"] != nil {
+		return map[string]any{
+			"thinking":      map[string]any{"type": "adaptive", "display": "summarized"},
+			"output_config": map[string]any{"effort": oc["effort"]},
+		}
+	}
+	budget := kiroThinkingBudgetDefault
+	if th, ok := body["thinking"].(map[string]any); ok {
+		if bt := int(numAny(th["budget_tokens"])); bt > 0 {
+			budget = bt
+		}
+	}
+	return map[string]any{
+		"thinking": map[string]any{
+			"type":          "enabled",
+			"budget_tokens": ClampKiroThinkingBudget(budget),
+		},
+	}
 }
 
 func (e *Engine) executeKiro(
@@ -854,6 +898,9 @@ func (e *Engine) executeCursor(
 	}
 	if token == "" {
 		return newJSONErrorResponse(http.StatusUnauthorized, "Cursor access token missing", "authentication_error"), translator.FormatOpenAI, "", nil
+	}
+	if strings.HasPrefix(token, "cursor-safe-storage:") {
+		return newJSONErrorResponse(http.StatusUnauthorized, "Cursor token is encrypted with Safe Storage; decrypt or re-import the session token.", "authentication_error"), translator.FormatOpenAI, "", nil
 	}
 
 	machineID := strAny(conn.ProviderSpecificData["machineId"])

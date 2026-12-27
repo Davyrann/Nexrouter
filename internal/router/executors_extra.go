@@ -34,13 +34,23 @@ import (
 
 // ==================== ADCode / Tagflow (AES-256-GCM Recipe + Firebase Token) ====================
 
-const adcodeRecipeBlobB64 = "yf1q6a5M4lMEymPnEmiunHGNX+miZppvLNSby+EN+iKCkYV8+ICEK24jo3HYuzPUnXiKOcPOVIZy" +
-	"I27pYilNYpy17qczZEbTJBvyN/+hKQNIaqcZ5J6/xAuBhBcAQOe1LPsXGnxoG/gflmhOkNxfeP7y" +
-	"SyvQDoeFbeeSWuI/rHTNgjWKezNpc8K0aAK4TPrYpW+QpaRAY5GVupu5MPJdr2yyO/eNW/DzZpHg" +
-	"zEcXVGdUKXxfyf82jQPKm1YyLH/A+w2b79i9XxkWbqVCFyNBEPrpKPWD9/8P0MSezwADipzR33m8" +
-	"mxCx/S7bDUAnqvPfQti+QIdzF6FsPDe96k/bPsBHoNlJ5wrsgNBu9L1AOAXljMwFgBsFk51JRmP8" +
-	"rpWht3GfvUZ5mQo+BMfG4ENRUkR7Cv5MAxzCoQoC/cOD04T7+NZu6NVEWkngmRf9wmj5lmJqB9Ox" +
-	"KVHD84ngTQ0NhjLxhOw8712ZdsAXgQ=="
+const adcodeRecipeBlobB64 = "X5DD7i3aUCYprKS6fs/bVgEiFS9l2Tf2TA7f1WlEUCIzJX8SOry8yDYepxQB/ApYyhBC5SuhENwb" +
+	"U6rEwcPjnK4bHpRoytlG5x7j4/DBLVaFA6HryIgMwXZTV/Wnx046QO/wms+28fm+7eun7G4yDlRk" +
+	"oEM6E5daKRkwwmazVt5uqaPqLiLWXnMcnhdg2F+lj0BYWB+7+YQfC7PUUXOAA+fnZR7k/mCusgr" +
+	"gZ9KicLuGLfVOrdM/yFS6+QrSB0xjI+hqHWqucv84dtc710U3miPo3o3vs0mBzswS9x0NsJwwu8" +
+	"ysyjbHOWw3cF/941HpOitVwhhfgiENBG/Em4oHK4wXgqos1ENk2qbpDjti8YIKyvWL39vKo/RvXF" +
+	"WqnzlETRAj1Sj4X3wp2lSGtxNVW+tSXk1486zG2lWAY1Tt0CM0KRyuqS5VL+igjLGKx5wlVA8mUd" +
+	"Lzu733iD6pUJuWvOoWtEYljAOT0WrTTj8/h1bVWWRLN+IJjIrGXuBse52J7A4AdKtSgqHMSSM9m" +
+	"F6+BLpvnudRWdz0ZoUZ6iY00uvQrEi8dGv4Ap5UNA/8No61eww="
+
+const maxAdcodeTokenCacheEntries = 256
+
+var defaultAdcodeRecipeHeaders = map[string]string{
+	"x-adcode-ai-source":  "agent",
+	"x-adcode-paid-credits": "0",
+	"x-adcode-ai-persona": "coding-assistant",
+	"x-adcode-platform":   "win32",
+}
 
 type adcodeRecipe struct {
 	ChatURL   string            `json:"chatUrl"`
@@ -51,15 +61,25 @@ type adcodeRecipe struct {
 	Headers   map[string]string `json:"headers"`
 }
 
+type adcodeTokEntry struct {
+	IDToken   string
+	ExpiresAt time.Time
+	TouchedAt time.Time
+}
+
+type adcodeInflightCall struct {
+	done chan struct{}
+	tok  string
+	err  error
+}
+
 var (
 	adcodeRecipeOnce   sync.Once
 	adcodeRecipeCached adcodeRecipe
 	adcodeRecipeErr    error
 	adcodeTokMu        sync.Mutex
-	adcodeTokCache     = map[string]struct {
-		IDToken   string
-		ExpiresAt time.Time
-	}{}
+	adcodeTokCache     = map[string]adcodeTokEntry{}
+	adcodeInflight     = map[string]*adcodeInflightCall{}
 )
 
 func getAdcodeRecipe() (adcodeRecipe, error) {
@@ -98,6 +118,17 @@ func getAdcodeRecipe() (adcodeRecipe, error) {
 	return adcodeRecipeCached, adcodeRecipeErr
 }
 
+func buildAdcodeUsageHeaders(idToken, ua string) map[string]string {
+	if strings.TrimSpace(ua) == "" {
+		ua = "ADCode/3.1.0"
+	}
+	return map[string]string{
+		"Authorization": "Bearer " + idToken,
+		"Accept":        "application/json",
+		"User-Agent":    ua,
+	}
+}
+
 func parseAdcodeIdentity(conn *storage.ProviderConnection) (refreshToken, idToken string) {
 	if conn == nil {
 		return "", ""
@@ -117,22 +148,67 @@ func parseAdcodeIdentity(conn *storage.ProviderConnection) (refreshToken, idToke
 	return raw, ""
 }
 
+func pruneAdcodeTokenCacheLocked(now time.Time) {
+	for k, ent := range adcodeTokCache {
+		if !now.Before(ent.ExpiresAt) {
+			delete(adcodeTokCache, k)
+		}
+	}
+	for len(adcodeTokCache) >= maxAdcodeTokenCacheEntries {
+		var oldestKey string
+		var oldestTime time.Time
+		for k, ent := range adcodeTokCache {
+			if oldestKey == "" || ent.TouchedAt.Before(oldestTime) {
+				oldestKey = k
+				oldestTime = ent.TouchedAt
+			}
+		}
+		if oldestKey == "" {
+			break
+		}
+		delete(adcodeTokCache, oldestKey)
+	}
+}
+
 func resolveAdcodeIDToken(ctx context.Context, client *http.Client, conn *storage.ProviderConnection, force bool) (string, error) {
 	rt, idTok := parseAdcodeIdentity(conn)
 	if idTok != "" && !force {
 		return idTok, nil
 	}
 	if rt == "" {
-		return "", fmt.Errorf("ADCode credentials missing — sign in or paste Firebase refreshToken")
+		return "", fmt.Errorf("ADCode credentials missing — sign in via ADCode GitHub OAuth")
 	}
-	if !force {
-		adcodeTokMu.Lock()
-		if ent, ok := adcodeTokCache[rt]; ok && time.Now().Before(ent.ExpiresAt) {
-			adcodeTokMu.Unlock()
-			return ent.IDToken, nil
-		}
+	sum := sha256.Sum256([]byte(rt))
+	cacheKey := hex.EncodeToString(sum[:8])
+
+	adcodeTokMu.Lock()
+	if force {
+		delete(adcodeTokCache, cacheKey)
+	} else if ent, ok := adcodeTokCache[cacheKey]; ok && time.Now().Before(ent.ExpiresAt) {
+		ent.TouchedAt = time.Now()
+		adcodeTokCache[cacheKey] = ent
 		adcodeTokMu.Unlock()
+		return ent.IDToken, nil
 	}
+	if call, ok := adcodeInflight[cacheKey]; ok {
+		adcodeTokMu.Unlock()
+		select {
+		case <-call.done:
+			return call.tok, call.err
+		case <-ctx.Done():
+			return "", ctx.Err()
+		}
+	}
+	call := &adcodeInflightCall{done: make(chan struct{})}
+	adcodeInflight[cacheKey] = call
+	adcodeTokMu.Unlock()
+
+	defer func() {
+		adcodeTokMu.Lock()
+		delete(adcodeInflight, cacheKey)
+		adcodeTokMu.Unlock()
+		close(call.done)
+	}()
 
 	fbKey := oauth.GetAdcodeFBKey()
 	form := url.Values{}
@@ -142,6 +218,7 @@ func resolveAdcodeIDToken(ctx context.Context, client *http.Client, conn *storag
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	resp, err := client.Do(req)
 	if err != nil {
+		call.err = err
 		return "", err
 	}
 	raw, _ := io.ReadAll(io.LimitReader(resp.Body, 128*1024))
@@ -150,18 +227,23 @@ func resolveAdcodeIDToken(ctx context.Context, client *http.Client, conn *storag
 	_ = json.Unmarshal(raw, &parsed)
 	tok := strAny(parsed["id_token"])
 	if resp.StatusCode != 200 || tok == "" {
-		return "", fmt.Errorf("ADCode token refresh failed (%d): %s", resp.StatusCode, string(raw))
+		call.err = fmt.Errorf("ADCode token refresh failed (%d): %s", resp.StatusCode, string(raw))
+		return "", call.err
 	}
 	expSec := int(numAny(parsed["expires_in"]))
 	if expSec <= 120 {
 		expSec = 3600
 	}
+	now := time.Now()
 	adcodeTokMu.Lock()
-	adcodeTokCache[rt] = struct {
-		IDToken   string
-		ExpiresAt time.Time
-	}{IDToken: tok, ExpiresAt: time.Now().Add(time.Duration(expSec-60) * time.Second)}
+	pruneAdcodeTokenCacheLocked(now)
+	adcodeTokCache[cacheKey] = adcodeTokEntry{
+		IDToken:   tok,
+		ExpiresAt: now.Add(time.Duration(expSec-60) * time.Second),
+		TouchedAt: now,
+	}
 	adcodeTokMu.Unlock()
+	call.tok = tok
 	return tok, nil
 }
 
@@ -169,6 +251,29 @@ var adcodeUnsupportedParams = []string{
 	"temperature", "top_p", "top_k", "presence_penalty", "frequency_penalty",
 	"repetition_penalty", "min_p", "seed", "logit_bias", "logprobs", "top_logprobs",
 	"response_format", "parallel_tool_calls", "n", "stop",
+}
+
+func clampAdcodeReasoningEffort(model, effort string) string {
+	eff := strings.ToLower(strings.TrimSpace(effort))
+	if eff == "" {
+		return ""
+	}
+	m := strings.ToLower(strings.TrimSpace(model))
+	m = strings.TrimPrefix(m, "adcode/")
+	m = strings.TrimPrefix(m, "adc/")
+	if strings.HasPrefix(m, "tagflow-code-flash-1") {
+		switch eff {
+		case "none", "off", "disabled":
+			return "none"
+		case "minimal", "low":
+			return "low"
+		case "medium", "high", "xhigh", "max":
+			return "high"
+		default:
+			return ""
+		}
+	}
+	return eff
 }
 
 func SanitizeAdcodePayload(body map[string]any, model string) map[string]any {
@@ -183,6 +288,13 @@ func SanitizeAdcodePayload(body map[string]any, model string) map[string]any {
 	}
 	if tools, ok := out["tools"].([]any); ok && len(tools) == 0 {
 		delete(out, "tools")
+	}
+	if eff, ok := out["reasoning_effort"].(string); ok {
+		if clamped := clampAdcodeReasoningEffort(model, eff); clamped != "" {
+			out["reasoning_effort"] = clamped
+		} else {
+			delete(out, "reasoning_effort")
+		}
 	}
 	out["model"] = model
 	if _, ok := out["stream"]; !ok {
@@ -220,8 +332,13 @@ func (e *Engine) executeAdcode(
 		req.Header.Set("Content-Type", "application/json")
 		req.Header.Set("Accept", "text/event-stream, application/json")
 		req.Header.Set("Authorization", "Bearer "+tok)
-		if recipe.UA != "" {
-			req.Header.Set("User-Agent", recipe.UA)
+		ua := recipe.UA
+		if ua == "" {
+			ua = "ADCode/3.1.0"
+		}
+		req.Header.Set("User-Agent", ua)
+		for k, v := range defaultAdcodeRecipeHeaders {
+			req.Header.Set(k, v)
 		}
 		for k, v := range recipe.Headers {
 			req.Header.Set(k, v)
@@ -796,7 +913,22 @@ func (e *Engine) executeOpenCode(
 	return resp, targetFmt, targetURL, err
 }
 
-// ==================== FreePI (Ads Launch Handshake + Image Strip + 426 Retry) ====================
+// ==================== FreePI (Ads Launch Handshake + Image Strip + Dual Upstream) ====================
+
+const (
+	freePiInferenceChatURL = "https://inference.freepi.ai/v1/chat/completions"
+	freePiInferenceModel   = "deepseek-v4.1-flash"
+)
+
+func isFreePiAPIKeyConnection(conn *storage.ProviderConnection) bool {
+	if conn == nil {
+		return false
+	}
+	if strings.EqualFold(conn.AuthType, "apikey") {
+		return true
+	}
+	return strings.TrimSpace(conn.APIKey) != "" && strings.TrimSpace(conn.AccessToken) == "" && !strings.EqualFold(conn.AuthType, "oauth")
+}
 
 var (
 	freepiHandshakeMu    sync.Mutex
@@ -821,6 +953,7 @@ func ensureFreePiLaunchHandshake(ctx context.Context, client *http.Client, token
 	req.Header.Set("x-turn-id", uuid.NewString())
 	req.Header.Set("x-client-version", "0.6.28")
 	req.Header.Set("x-ad-trigger", "launch")
+	req.Header.Set("x-ad-layout", "2")
 	req.Header.Set("x-ad-context", "none")
 	if resp, err := client.Do(req); err == nil {
 		raw, _ := io.ReadAll(io.LimitReader(resp.Body, 64*1024))

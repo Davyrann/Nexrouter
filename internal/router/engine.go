@@ -384,7 +384,7 @@ func (e *Engine) executeSingleTarget(
 			}
 			lastStatus = http.StatusBadGateway
 			lastErr = callErr.Error()
-			decision := ClassifyError(0, lastErr, conn.BackoffLevel, "")
+			decision := ClassifyProviderError(res.Provider, 0, lastErr, conn.BackoffLevel, "")
 			e.handleUpstreamFailure(conn, res.Provider, res.Model, convKey, 502, lastErr, decision, settings)
 			excludeIDs[conn.ID] = true
 			continue
@@ -399,7 +399,7 @@ func (e *Engine) executeSingleTarget(
 			lastStatus = resp.StatusCode
 			lastErr = errText
 
-			decision := ClassifyError(resp.StatusCode, errText, conn.BackoffLevel, resp.Header.Get("Retry-After"))
+			decision := ClassifyProviderError(res.Provider, resp.StatusCode, errText, conn.BackoffLevel, resp.Header.Get("Retry-After"))
 			e.handleUpstreamFailure(conn, res.Provider, res.Model, convKey, resp.StatusCode, errText, decision, settings)
 
 			e.recordRequestOutcome(req, res, conn, start, 0, resp.StatusCode, "error", errText, translator.Usage{}, "", "", translatedReq, nil, routeTrace, settings)
@@ -722,7 +722,7 @@ func (e *Engine) HandleEmbeddings(ctx context.Context, req ChatRequest, w http.R
 		if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 			lastStatus = resp.StatusCode
 			lastErr = extractUpstreamErrorMessage(respBytes, resp.StatusCode)
-			decision := ClassifyError(resp.StatusCode, lastErr, conn.BackoffLevel, resp.Header.Get("Retry-After"))
+			decision := ClassifyProviderError(res.Provider, resp.StatusCode, lastErr, conn.BackoffLevel, resp.Header.Get("Retry-After"))
 			e.handleUpstreamFailure(conn, res.Provider, res.Model, "", resp.StatusCode, lastErr, decision, settings)
 			if decision.ShouldFallback {
 				excludeIDs[conn.ID] = true

@@ -418,6 +418,9 @@ func applyUpstreamAuthHeaders(req *http.Request, provider, wireFormat string, co
 	// Provider-specific header hooks.
 	switch lowProv {
 	case "kimi":
+		if conn != nil && strings.EqualFold(conn.AuthType, "apikey") && isKimiPlatformAPIKey(conn.APIKey) {
+			break
+		}
 		devID := ""
 		if conn != nil && conn.ProviderSpecificData != nil {
 			devID, _ = conn.ProviderSpecificData["deviceId"].(string)
@@ -447,8 +450,11 @@ func applyUpstreamAuthHeaders(req *http.Request, provider, wireFormat string, co
 			req.Header.Del("x-api-version")
 		}
 	case "commandcode":
-		req.Header.Set("x-command-code-version", "0.25.7")
-		req.Header.Set("x-cli-environment", "cli")
+		req.Header.Set("User-Agent", "cli")
+		req.Header.Set("x-command-code-version", "1.96.1")
+		req.Header.Set("x-cli-environment", "production")
+		req.Header.Set("x-cli-surface", "cli")
+		req.Header.Set("x-taste-learning", "false")
 	}
 
 	// Strip first-party Claude Code headers on non-official anthropic-compatible custom nodes.
@@ -478,6 +484,11 @@ func applyUpstreamAuthHeaders(req *http.Request, provider, wireFormat string, co
 			}
 		}
 	}
+}
+
+func isKimiPlatformAPIKey(apiKey string) bool {
+	k := strings.TrimSpace(apiKey)
+	return k != "" && !strings.HasPrefix(k, "sk-kimi-")
 }
 
 func (e *Engine) doUpstreamRequest(
@@ -530,6 +541,8 @@ func (e *Engine) doUpstreamRequest(
 		return e.executeGoogleAIPlan(ctx, res, conn, translatedReq, stream, settings)
 	case "deepseek-web":
 		return e.executeDeepSeekWeb(ctx, conn, toOpenAIBody(), res.Model, settings)
+	case "chatgpt":
+		return e.executeChatGPT(ctx, conn, translatedReq, res.Model, settings)
 	case "chatgpt-web":
 		return e.executeChatGPTWeb(ctx, conn, toOpenAIBody(), res.Model, settings)
 	case "venice":

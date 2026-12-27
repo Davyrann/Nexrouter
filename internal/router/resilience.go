@@ -35,7 +35,29 @@ type ErrorDecision struct {
 // ClassifyError implements xrouter's ERROR_RULES priority matrix:
 // text heuristics first, then HTTP status codes.
 func ClassifyError(status int, errText string, backoffLevel int, retryAfterHeader string) ErrorDecision {
+	return ClassifyProviderError("", status, errText, backoffLevel, retryAfterHeader)
+}
+
+// ClassifyProviderError extends ClassifyError with provider-specific ERROR_RULES.
+func ClassifyProviderError(provider string, status int, errText string, backoffLevel int, retryAfterHeader string) ErrorDecision {
 	lower := strings.ToLower(errText)
+	prov := strings.ToLower(strings.TrimSpace(provider))
+
+	if prov == "freepi" {
+		if strings.Contains(lower, "intrusion_blocked") ||
+			strings.Contains(lower, "one request at a time") ||
+			strings.Contains(lower, `"code":"concurrent"`) ||
+			strings.Contains(lower, `"code": "concurrent"`) {
+			return ErrorDecision{
+				ShouldFallback:  true,
+				Cooldown:        0,
+				ShouldLock:      false,
+				AccountWide:     false,
+				PermanentDead:   false,
+				NewBackoffLevel: backoffLevel,
+			}
+		}
+	}
 
 	// Parse Retry-After header (seconds or HTTP-date) if present.
 	var retryAfterDur time.Duration

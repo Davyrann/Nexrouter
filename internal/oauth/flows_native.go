@@ -25,6 +25,7 @@ import (
 	"regexp"
 	"runtime"
 	"strings"
+	"sync"
 	"time"
 
 	_ "modernc.org/sqlite"
@@ -1448,6 +1449,261 @@ func AdcodeImportToken(ctx context.Context, token string) (*TokenResult, error) 
 			"refreshToken": tok,
 			"method":       "token_import",
 			"connectedAt":  time.Now().UTC().Format(time.RFC3339),
+		},
+	}, nil
+}
+
+// ---------- ADCode GitHub Device Flow (xrouter 3.1.0) ----------
+
+const (
+	AdcodeGitHubClientID     = "Ov23lienZUTAiNKAM0UV"
+	adcodeGitHubDeviceURL    = "https://github.com/login/device/code"
+	adcodeGitHubTokenURL     = "https://github.com/login/oauth/access_token"
+	adcodeUsageVerifyURL     = "https://adcode.bluethenics.com/v1/ai/tagflow/usage"
+	adcodeGitHubMaxSessions  = 64
+	adcodeGitHubSessionTTL   = 15 * time.Minute
+)
+
+type AdcodeGitHubSession struct {
+	State                   string `json:"state"`
+	Method                  string `json:"method"`
+	UserCode                string `json:"userCode"`
+	VerificationURI         string `json:"verificationUri"`
+	VerificationURIComplete string `json:"verificationUriComplete"`
+	ExpiresInMs             int64  `json:"expiresInMs"`
+	IntervalSec             int    `json:"intervalSec"`
+}
+
+type adcodeGitHubEntry struct {
+	deviceCode  string
+	intervalSec int
+	expiresAt   time.Time
+}
+
+var (
+	adcodeGHMu       sync.Mutex
+	adcodeGHSessions = map[string]adcodeGitHubEntry{}
+)
+
+func pruneAdcodeGHSessionsLocked(now time.Time) {
+	for k, ent := range adcodeGHSessions {
+		if !now.Before(ent.expiresAt) {
+			delete(adcodeGHSessions, k)
+		}
+	}
+	for len(adcodeGHSessions) >= adcodeGitHubMaxSessions {
+		var oldestKey string
+		var oldestExp time.Time
+		for k, ent := range adcodeGHSessions {
+			if oldestKey == "" || ent.expiresAt.Before(oldestExp) {
+				oldestKey = k
+				oldestExp = ent.expiresAt
+			}
+		}
+		if oldestKey == "" {
+			break
+		}
+		delete(adcodeGHSessions, oldestKey)
+	}
+}
+
+func StartAdcodeGitHubSession(ctx context.Context) (*AdcodeGitHubSession, error) {
+	form := url.Values{}
+	form.Set("client_id", AdcodeGitHubClientID)
+	form.Set("scope", "read:user user:email")
+	status, data, raw, err := doFormPost(ctx, adcodeGitHubDeviceURL, map[string]string{
+		"Accept": "application/json",
+	}, form, 15*time.Second)
+	if err != nil {
+		return nil, err
+	}
+	deviceCode := strVal(data["device_code"])
+	userCode := strVal(data["user_code"])
+	verifURI := strVal(data["verification_uri"])
+	if status < 200 || status >= 300 || deviceCode == "" || userCode == "" || verifURI == "" {
+		return nil, fmt.Errorf("failed to start ADCode GitHub Device Flow (%d): %s", status, firstNonEmpty(strVal(data["error_description"]), strVal(data["error"]), raw))
+	}
+
+	expSec := intVal(data["expires_in"])
+	if expSec < 60 {
+		expSec = 900
+	}
+	ttl := time.Duration(expSec) * time.Second
+	if ttl > adcodeGitHubSessionTTL {
+		ttl = adcodeGitHubSessionTTL
+	}
+	intervalSec := intVal(data["interval"])
+	if intervalSec < 5 {
+		intervalSec = 5
+	}
+
+	state := RandomHex(32)
+	now := time.Now()
+	adcodeGHMu.Lock()
+	pruneAdcodeGHSessionsLocked(now)
+	adcodeGHSessions[state] = adcodeGitHubEntry{
+		deviceCode:  deviceCode,
+		intervalSec: intervalSec,
+		expiresAt:   now.Add(ttl),
+	}
+	adcodeGHMu.Unlock()
+
+	verifComplete := strVal(data["verification_uri_complete"])
+	if verifComplete == "" {
+		sep := "?"
+		if strings.Contains(verifURI, "?") {
+			sep = "&"
+		}
+		verifComplete = verifURI + sep + "user_code=" + url.QueryEscape(userCode)
+	}
+	return &AdcodeGitHubSession{
+		State:                   state,
+		Method:                  "github",
+		UserCode:                userCode,
+		VerificationURI:         verifURI,
+		VerificationURIComplete: verifComplete,
+		ExpiresInMs:             ttl.Milliseconds(),
+		IntervalSec:             intervalSec,
+	}, nil
+}
+
+func PollAdcodeGitHubSession(ctx context.Context, state string) (*PollResult, error) {
+	state = strings.TrimSpace(state)
+	if state == "" {
+		return &PollResult{Error: "Missing GitHub auth session state."}, nil
+	}
+	adcodeGHMu.Lock()
+	ent, ok := adcodeGHSessions[state]
+	if !ok {
+		adcodeGHMu.Unlock()
+		return &PollResult{Error: "GitHub auth session not found or expired."}, nil
+	}
+	if !time.Now().Before(ent.expiresAt) {
+		delete(adcodeGHSessions, state)
+		adcodeGHMu.Unlock()
+		return &PollResult{Error: "GitHub device code expired. Please try again."}, nil
+	}
+	adcodeGHMu.Unlock()
+
+	form := url.Values{}
+	form.Set("client_id", AdcodeGitHubClientID)
+	form.Set("device_code", ent.deviceCode)
+	form.Set("grant_type", "urn:ietf:params:oauth:grant-type:device_code")
+	status, data, raw, err := doFormPost(ctx, adcodeGitHubTokenURL, map[string]string{
+		"Accept": "application/json",
+	}, form, 15*time.Second)
+	if err != nil {
+		return &PollResult{Error: err.Error()}, nil
+	}
+
+	if errCode := strVal(data["error"]); errCode != "" {
+		switch errCode {
+		case "authorization_pending":
+			return &PollResult{Pending: true, RetryAfter: ent.intervalSec}, nil
+		case "slow_down":
+			nextInterval := ent.intervalSec + 5
+			if iv := intVal(data["interval"]); iv > nextInterval {
+				nextInterval = iv
+			}
+			adcodeGHMu.Lock()
+			if cur, exists := adcodeGHSessions[state]; exists {
+				cur.intervalSec = nextInterval
+				adcodeGHSessions[state] = cur
+			}
+			adcodeGHMu.Unlock()
+			return &PollResult{Pending: true, RetryAfter: nextInterval}, nil
+		case "expired_token", "access_denied":
+			adcodeGHMu.Lock()
+			delete(adcodeGHSessions, state)
+			adcodeGHMu.Unlock()
+			return &PollResult{Fatal: true, Error: firstNonEmpty(strVal(data["error_description"]), errCode)}, nil
+		default:
+			adcodeGHMu.Lock()
+			delete(adcodeGHSessions, state)
+			adcodeGHMu.Unlock()
+			return &PollResult{Fatal: true, Error: firstNonEmpty(strVal(data["error_description"]), errCode)}, nil
+		}
+	}
+
+	ghToken := strVal(data["access_token"])
+	if status < 200 || status >= 300 || ghToken == "" {
+		return &PollResult{Error: fmt.Sprintf("GitHub token poll failed (%d): %s", status, raw)}, nil
+	}
+
+	adcodeGHMu.Lock()
+	delete(adcodeGHSessions, state)
+	adcodeGHMu.Unlock()
+
+	fbKey := GetAdcodeFBKey()
+	fbStatus, fbData, fbRaw, fbErr := doJSONRequest(
+		ctx,
+		http.MethodPost,
+		"https://identitytoolkit.googleapis.com/v1/accounts:signInWithIdp?key="+url.QueryEscape(fbKey),
+		nil,
+		map[string]any{
+			"postBody":            "access_token=" + url.QueryEscape(ghToken) + "&providerId=github.com",
+			"requestUri":          "http://localhost",
+			"returnIdpCredential": true,
+			"returnSecureToken":   true,
+		},
+		15*time.Second,
+	)
+	if fbErr != nil {
+		return &PollResult{Fatal: true, Error: fbErr.Error()}, nil
+	}
+	idTok := strVal(fbData["idToken"])
+	refTok := strVal(fbData["refreshToken"])
+	if fbStatus < 200 || fbStatus >= 300 || idTok == "" || refTok == "" {
+		return &PollResult{Fatal: true, Error: fmt.Sprintf("ADCode Firebase GitHub exchange failed: %s", extractFirebaseErrMsg(fbData, fbRaw))}, nil
+	}
+
+	// Verify account status against ADCode usage gateway.
+	uStatus, uData, _, uErr := doJSONRequest(ctx, http.MethodGet, adcodeUsageVerifyURL, map[string]string{
+		"Authorization": "Bearer " + idTok,
+		"Accept":        "application/json",
+		"User-Agent":    "ADCode/3.1.0",
+	}, nil, 10*time.Second)
+	if uErr == nil && (uStatus == http.StatusUnauthorized || uStatus == http.StatusForbidden) {
+		msg := "ADCode token rejected by upstream."
+		if errObj, ok := uData["error"].(map[string]any); ok {
+			if strVal(errObj["code"]) == "verify-account" {
+				msg = "ADCode account is not verified yet. Please verify your email first."
+			} else if m := strVal(errObj["message"]); m != "" {
+				msg = m
+			}
+		}
+		return &PollResult{Fatal: true, Error: msg}, nil
+	}
+
+	localID := strVal(fbData["localId"])
+	email := strVal(fbData["email"])
+	if email == "" {
+		short := localID
+		if len(short) > 8 {
+			short = short[:8]
+		}
+		email = "adcode-" + short
+	}
+	expIn := firstPositive(intVal(fbData["expiresIn"]), 3600)
+	return &PollResult{
+		Success: true,
+		Tokens: &TokenResult{
+			AccessToken:  idTok,
+			RefreshToken: refTok,
+			APIKey:       refTok,
+			ExpiresIn:    expIn,
+			AuthType:     "oauth",
+			Email:        email,
+			Name:         "ADCode (" + email + ")",
+			DisplayName:  "ADCode (" + email + ")",
+			ProviderSpecificData: map[string]any{
+				"refreshToken": refTok,
+				"idToken":      idTok,
+				"localId":      localID,
+				"email":        email,
+				"method":       "github_device",
+				"connectedAt":  time.Now().UTC().Format(time.RFC3339),
+			},
 		},
 	}, nil
 }

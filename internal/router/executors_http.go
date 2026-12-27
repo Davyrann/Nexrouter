@@ -101,6 +101,7 @@ func (e *Engine) executeCloudCodeAssist(
 	baseURL := "https://cloudcode-pa.googleapis.com/v1internal"
 	if isAG {
 		ua = "antigravity/hub/2.34.0 darwin/arm64"
+		baseURL = "https://daily-cloudcode-pa.googleapis.com/v1internal"
 	}
 	if strings.TrimSpace(conn.BaseURL) != "" && !strings.Contains(conn.BaseURL, "example.com") {
 		b := strings.TrimRight(strings.TrimSpace(conn.BaseURL), "/")
@@ -177,12 +178,22 @@ func (e *Engine) executeCloudCodeAssist(
 	if err != nil {
 		return nil, translator.FormatGemini, targetURL, err
 	}
-	if isAG && strings.TrimSpace(conn.BaseURL) == "" && (resp.StatusCode == http.StatusNotFound || resp.StatusCode >= 500) {
-		resp.Body.Close()
-		fallbackURL := "https://daily-cloudcode-pa.sandbox.googleapis.com/v1internal:" + action
-		if fbResp, fbErr := client.Do(buildReq(fallbackURL)); fbErr == nil {
+	if isAG && strings.TrimSpace(conn.BaseURL) == "" && (resp.StatusCode == http.StatusNotFound || resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode >= 500) {
+		fallbacks := []string{
+			"https://cloudcode-pa.googleapis.com/v1internal:" + action,
+			"https://daily-cloudcode-pa.sandbox.googleapis.com/v1internal:" + action,
+		}
+		for _, fbURL := range fallbacks {
+			resp.Body.Close()
+			fbResp, fbErr := client.Do(buildReq(fbURL))
+			if fbErr != nil {
+				continue
+			}
 			resp = fbResp
-			targetURL = fallbackURL
+			targetURL = fbURL
+			if resp.StatusCode != http.StatusNotFound && resp.StatusCode != http.StatusTooManyRequests && resp.StatusCode < 500 {
+				break
+			}
 		}
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
@@ -526,7 +537,7 @@ func (e *Engine) executeGitHubCopilot(
 		targetFmt = translator.FormatOpenAI
 	}
 	if targetFmt == translator.FormatOpenAI {
-		if strings.Contains(lowModel, "gpt-5") || strings.HasPrefix(lowModel, "o1") || strings.HasPrefix(lowModel, "o3") || strings.HasPrefix(lowModel, "o4") {
+		if strings.Contains(lowModel, "gpt-5") || strings.Contains(lowModel, "gpt-6") || strings.HasPrefix(lowModel, "o1") || strings.HasPrefix(lowModel, "o3") || strings.HasPrefix(lowModel, "o4") {
 			if mt, ok := payloadMap["max_tokens"]; ok {
 				payloadMap["max_completion_tokens"] = mt
 				delete(payloadMap, "max_tokens")
@@ -623,13 +634,32 @@ func (e *Engine) executeSpecializedHTTP(
 				}
 			}
 		}
+		if rm, ok := payload["reasoning"].(map[string]any); ok {
+			eff := strings.ToLower(strings.TrimSpace(strAny(rm["effort"])))
+			if eff == "persistent" {
+				rm["effort"] = "disabled"
+			}
+			if eff != "" && eff != "none" {
+				inc, _ := payload["include"].([]any)
+				hasEnc := false
+				for _, item := range inc {
+					if s, ok := item.(string); ok && s == "reasoning.encrypted_content" {
+						hasEnc = true
+						break
+					}
+				}
+				if !hasEnc {
+					payload["include"] = append(inc, "reasoning.encrypted_content")
+				}
+			}
+		}
 		for k := range payload {
 			if !codexAllowlist[k] {
 				delete(payload, k)
 			}
 		}
 		extraHeaders["originator"] = "codex_cli_rs"
-		extraHeaders["User-Agent"] = "codex_cli_rs/0.167.1"
+		extraHeaders["User-Agent"] = "codex_cli_rs/0.177.1"
 		if conn != nil && conn.ProviderSpecificData != nil {
 			if acct := firstNonEmptyStr(strAny(conn.ProviderSpecificData["chatgptAccountId"]), strAny(conn.ProviderSpecificData["accountId"])); acct != "" {
 				extraHeaders["ChatGPT-Account-Id"] = acct
@@ -698,14 +728,18 @@ func (e *Engine) executeSpecializedHTTP(
 		}
 
 	case "freepi":
-		extraHeaders["x-client-version"] = "0.6.28"
-		extraHeaders["x-session-id"] = uuid.NewString()
-		stripFreePiImageParts(payload)
-		if mt := numAny(payload["max_tokens"]); mt > 0 && mt < 256 {
-			payload["max_tokens"] = 256
-		}
-		if mct := numAny(payload["max_completion_tokens"]); mct > 0 && mct < 256 {
-			payload["max_completion_tokens"] = 256
+		if isFreePiAPIKeyConnection(conn) {
+			customTargetURL = freePiInferenceChatURL
+		} else {
+			extraHeaders["x-client-version"] = "0.6.28"
+			extraHeaders["x-session-id"] = uuid.NewString()
+			stripFreePiImageParts(payload)
+			if mt := numAny(payload["max_tokens"]); mt > 0 && mt < 256 {
+				payload["max_tokens"] = 256
+			}
+			if mct := numAny(payload["max_completion_tokens"]); mct > 0 && mct < 256 {
+				payload["max_completion_tokens"] = 256
+			}
 		}
 
 	case "mistral":
@@ -843,6 +877,31 @@ func (e *Engine) executeSpecializedHTTP(
 			customTargetURL = strings.TrimSuffix(strings.TrimRight(baseURL, "/"), "/v1") + "/anthropic/v1/messages"
 		}
 
+	case "kimi":
+		if conn != nil && strings.EqualFold(conn.AuthType, "apikey") && isKimiPlatformAPIKey(conn.APIKey) {
+			switch respFmt {
+			case translator.FormatOpenAI:
+				customTargetURL = "https://api.moonshot.ai/v1/chat/completions"
+			case translator.FormatOpenAIResponses:
+				customTargetURL = "https://api.moonshot.ai/v1/responses"
+			default:
+				customTargetURL = "https://api.moonshot.ai/anthropic/v1/messages"
+			}
+			extraHeaders["Authorization"] = "Bearer " + strings.TrimSpace(conn.APIKey)
+		}
+
+	case "nvidia":
+		delete(payload, "client_metadata")
+		targetModel := firstNonEmptyStr(strAny(payload["model"]), res.Model)
+		if targetModel == "nvidia/nemotron-3.5-lightning-30b-a3b" {
+			kwargs, ok := payload["chat_template_kwargs"].(map[string]any)
+			if !ok || kwargs == nil {
+				kwargs = map[string]any{}
+			}
+			kwargs["force_nonempty_content"] = true
+			payload["chat_template_kwargs"] = kwargs
+		}
+
 	case "opencode":
 		customTargetURL = "https://opencode.ai/zen/v1/chat/completions"
 		extraHeaders["x-opencode-client"] = "desktop"
@@ -937,7 +996,7 @@ func (e *Engine) executeSpecializedHTTP(
 		client = c
 	}
 
-	if prov == "freepi" && secret != "" {
+	if prov == "freepi" && secret != "" && !isFreePiAPIKeyConnection(conn) {
 		ensureFreePiLaunchHandshake(ctx, client, secret)
 	}
 
