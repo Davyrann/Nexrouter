@@ -466,6 +466,8 @@ func (e *Engine) fetchConnectionQuota(ctx context.Context, conn storage.Provider
 	switch provID {
 	case "antigravity":
 		quotas, plan, fetchErr = fetchAntigravityQuota(reqCtx, client, conn, secret)
+	case "google-ai-plan":
+		quotas, plan, fetchErr = fetchGoogleAIPlanQuota(reqCtx, client, secret)
 	case "aws-quick":
 		quotas, plan, fetchErr = fetchAWSQuickQuota(reqCtx, client, conn, secret)
 	case "gemini-cli":
@@ -483,7 +485,12 @@ func (e *Engine) fetchConnectionQuota(ctx context.Context, conn storage.Provider
 		}
 		quotas, plan, fetchErr = fetchCodeBuddyQuota(reqCtx, client, domain, secret)
 	case "freepi":
-		quotas, plan, fetchErr = fetchFreePIQuota(reqCtx, client, secret)
+		if isFreePiAPIKeyConnection(&conn) {
+			plan = "FreePI Inference API"
+			fetchErr = fmt.Errorf("Connected via https://inference.freepi.ai/v1 (API key mode; no quota endpoint exposed).")
+		} else {
+			quotas, plan, fetchErr = fetchFreePIQuota(reqCtx, client, secret)
+		}
 	case "nous":
 		quotas, plan, fetchErr = fetchNousQuota(reqCtx, client, secret)
 	case "openrouter":
@@ -964,6 +971,117 @@ func fetchGeminiCLIQuota(ctx context.Context, client *http.Client, conn storage.
 		}
 	}
 	return out, plan, nil
+}
+
+// --- Google AI Plan (xrouter google-ai-plan.js) ---
+
+func fetchGoogleAIPlanQuota(ctx context.Context, client *http.Client, token string) ([]QuotaWindow, string, error) {
+	const plan = "Google AI Ultra"
+	const quotaBase = "https://generativelanguage.googleapis.com/v1alpha/models"
+	const maxModels = 16
+	if strings.TrimSpace(token) == "" {
+		return nil, plan, fmt.Errorf("Google AI Ultra access token not available.")
+	}
+	prov, ok := catalog.GetProvider("google-ai-plan")
+	if !ok || len(prov.DefaultModels) == 0 {
+		return nil, plan, fmt.Errorf("Google AI Ultra quota models not configured.")
+	}
+	models := prov.DefaultModels
+	if len(models) > maxModels {
+		models = models[:maxModels]
+	}
+
+	type modelRes struct {
+		status int
+		rows   []QuotaWindow
+	}
+	results := make([]modelRes, len(models))
+	var wg sync.WaitGroup
+	for i, m := range models {
+		wg.Add(1)
+		go func(idx int, mod catalog.ModelSpec) {
+			defer wg.Done()
+			target := fmt.Sprintf("%s/%s:getUsagePerUserQuota", quotaBase, url.PathEscape(mod.ID))
+			status, body, _, err := doQuotaJSON(ctx, client, http.MethodGet, target, map[string]string{
+				"Authorization": "Bearer " + token,
+				"Accept":        "application/json",
+				"User-Agent":    "opencode/2.5.1",
+			}, nil)
+			if err != nil {
+				return
+			}
+			if status < 200 || status >= 300 || body == nil {
+				results[idx] = modelRes{status: status}
+				return
+			}
+			items, _ := body["quotaItems"].([]any)
+			var rows []QuotaWindow
+			for _, rawItem := range items {
+				it, ok := rawItem.(map[string]any)
+				if !ok || it == nil {
+					continue
+				}
+				remPct, _ := numVal(it["remainingPercentage"])
+				if remPct < 0 {
+					remPct = 0
+				}
+				if remPct > 100 {
+					remPct = 100
+				}
+				tp := strings.ToLower(strings.TrimSpace(strAny(it["type"])))
+				named := tp != "" && tp != "tokens"
+				id := mod.ID
+				label := mod.Name
+				if label == "" {
+					label = mod.ID
+				}
+				if named {
+					id = mod.ID + ":" + tp
+					label = fmt.Sprintf("%s (%s)", label, tp)
+				}
+				rows = append(rows, QuotaWindow{
+					ID:               id,
+					Label:            label,
+					Used:             100 - remPct,
+					Limit:            100,
+					Remaining:        remPct,
+					RemainingPercent: remPct,
+					ResetAt:          normalizeResetISO(it["resetTime"]),
+					Unit:             "%",
+				})
+			}
+			results[idx] = modelRes{rows: rows}
+		}(i, m)
+	}
+	wg.Wait()
+
+	var out []QuotaWindow
+	var firstErrStatus int
+	has401 := false
+	for _, r := range results {
+		if len(r.rows) > 0 {
+			out = append(out, r.rows...)
+		}
+		if r.status == http.StatusUnauthorized {
+			has401 = true
+		}
+		if r.status != 0 && firstErrStatus == 0 {
+			firstErrStatus = r.status
+		}
+	}
+	if len(out) > 0 {
+		return out, plan, nil
+	}
+	if has401 {
+		return nil, plan, fmt.Errorf("Google AI Ultra authentication failed. Reconnect the account.")
+	}
+	if firstErrStatus == http.StatusForbidden {
+		return nil, plan, fmt.Errorf("This Google account doesn't have an eligible Google AI Ultra plan.")
+	}
+	if firstErrStatus != 0 {
+		return nil, plan, fmt.Errorf("Google AI Ultra quota error (%d).", firstErrStatus)
+	}
+	return nil, plan, fmt.Errorf("Google AI Ultra returned no quota data.")
 }
 
 // --- Claude Code (xrouter claude.js) ---
@@ -1494,28 +1612,58 @@ func fetchNousQuota(ctx context.Context, client *http.Client, token string) ([]Q
 // --- OpenRouter & Vercel AI Gateway ---
 
 func fetchOpenRouterQuota(ctx context.Context, client *http.Client, apiKey string) ([]QuotaWindow, string, error) {
-	status, data, raw, err := doQuotaJSON(ctx, client, http.MethodGet, "https://openrouter.ai/api/v1/credits", map[string]string{
-		"Authorization": "Bearer " + apiKey,
-	}, nil)
+	headers := map[string]string{
+		"Authorization": "Bearer " + strings.TrimSpace(apiKey),
+		"Accept":        "application/json",
+	}
+	status, keyBody, raw, err := doQuotaJSON(ctx, client, http.MethodGet, "https://openrouter.ai/api/v1/key", headers, nil)
 	if err != nil {
-		return nil, "", err
+		return nil, "OpenRouter", err
 	}
 	if status == http.StatusUnauthorized || status == http.StatusForbidden {
-		return nil, "", fmt.Errorf("OpenRouter authentication failed. Check API key.")
+		return nil, "OpenRouter", fmt.Errorf("OpenRouter authentication failed. Check API key.")
 	}
-	if status < 200 || status >= 300 || data == nil {
-		return nil, "", fmt.Errorf("HTTP %d: %s", status, truncateErr(raw))
+	if status < 200 || status >= 300 || keyBody == nil {
+		return nil, "OpenRouter", fmt.Errorf("HTTP %d: %s", status, truncateErr(raw))
 	}
-	inner, _ := data["data"].(map[string]any)
-	if inner == nil {
-		inner = data
+	keyData, _ := keyBody["data"].(map[string]any)
+	if keyData == nil {
+		return nil, "OpenRouter", fmt.Errorf("OpenRouter usage response was missing data.")
 	}
-	total, hasTotal := numVal(inner["total_credits"])
-	usage, _ := numVal(inner["total_usage"])
-	if !hasTotal {
-		return []QuotaWindow{}, "", nil
+
+	out := []QuotaWindow{}
+	isFreeTier, _ := keyData["is_free_tier"].(bool)
+	if !isFreeTier {
+		cStatus, cData, _, cErr := doQuotaJSON(ctx, client, http.MethodGet, "https://openrouter.ai/api/v1/credits", headers, nil)
+		if cErr == nil && cStatus >= 200 && cStatus < 300 && cData != nil {
+			inner, _ := cData["data"].(map[string]any)
+			if inner == nil {
+				inner = cData
+			}
+			total, hasTotal := firstNum(inner, "total_credits", "balance", "credit_balance", "limit")
+			usage, _ := firstNum(inner, "total_usage", "used", "spent", "usage")
+			if hasTotal {
+				out = append(out, makePercentWindow("credits", "Credits", math.Round(usage*10000)/10000, math.Round(total*10000)/10000, "$", ""))
+			}
+		}
+		if budget, ok := keyData["effective_budget"].(map[string]any); ok && budget != nil {
+			limitUSD, hasLimit := numVal(budget["limit_usd"])
+			spendUSD, _ := numVal(budget["spend_usd"])
+			if hasLimit && limitUSD > 0 {
+				out = append(out, makePercentWindow("budget", "Budget", math.Round(spendUSD*10000)/10000, math.Round(limitUSD*10000)/10000, "$", normalizeResetISO(budget["resets_at"])))
+			}
+		}
 	}
-	return []QuotaWindow{makePercentWindow("credits", "Credits ($)", math.Round(usage*10000)/10000, math.Round(total*10000)/10000, "$", "")}, "", nil
+
+	if fr, ok := keyData["free_model_daily_requests"].(map[string]any); ok && fr != nil {
+		limit, _ := numVal(fr["limit"])
+		used, _ := numVal(fr["used"])
+		now := time.Now().UTC()
+		nextMidnight := time.Date(now.Year(), now.Month(), now.Day()+1, 0, 0, 0, 0, time.UTC).Format(time.RFC3339)
+		out = append(out, makePercentWindow("free_requests", "Free requests", used, limit, "requests", nextMidnight))
+	}
+
+	return out, "OpenRouter", nil
 }
 
 func fetchVercelGatewayQuota(ctx context.Context, client *http.Client, apiKey string) ([]QuotaWindow, string, error) {
@@ -2287,50 +2435,95 @@ func fetchOllamaQuota(ctx context.Context, client *http.Client, apiKey string) (
 func fetchAdcodeQuota(ctx context.Context, client *http.Client, conn storage.ProviderConnection, token string) ([]QuotaWindow, string, error) {
 	recipe, err := getAdcodeRecipe()
 	if err != nil {
-		return nil, "ADCode", err
+		return nil, "ADCode Free", err
 	}
 	if recipe.UsageURL == "" {
-		return nil, "ADCode", fmt.Errorf("ADCode usage endpoint unavailable")
+		return nil, "ADCode Free", fmt.Errorf("ADCode usage endpoint unavailable")
 	}
-	if token == "" {
-		token = conn.APIKey
+	idTok, tokErr := resolveAdcodeIDToken(ctx, client, &conn, false)
+	if tokErr != nil {
+		if token != "" && strings.HasPrefix(token, "eyJ") {
+			idTok = token
+		} else {
+			return nil, "ADCode Free", tokErr
+		}
 	}
-	headers := map[string]string{
-		"Authorization": "Bearer " + token,
-		"Accept":        "application/json",
-	}
-	if recipe.UA != "" {
-		headers["User-Agent"] = recipe.UA
-	}
-	for k, v := range recipe.Headers {
-		headers[k] = v
-	}
-	status, body, raw, err := doQuotaJSON(ctx, client, http.MethodGet, recipe.UsageURL, headers, nil)
+
+	status, body, raw, err := doQuotaJSON(ctx, client, http.MethodGet, recipe.UsageURL, buildAdcodeUsageHeaders(idTok, recipe.UA), nil)
 	if err != nil {
-		return nil, "ADCode", err
+		return nil, "ADCode Free", err
+	}
+	if status == http.StatusUnauthorized {
+		if freshTok, fErr := resolveAdcodeIDToken(ctx, client, &conn, true); fErr == nil && freshTok != "" {
+			status, body, raw, err = doQuotaJSON(ctx, client, http.MethodGet, recipe.UsageURL, buildAdcodeUsageHeaders(freshTok, recipe.UA), nil)
+			if err != nil {
+				return nil, "ADCode Free", err
+			}
+		}
+	}
+	if status == http.StatusUnauthorized || status == http.StatusForbidden {
+		if errObj, ok := body["error"].(map[string]any); ok {
+			if strAny(errObj["code"]) == "verify-account" {
+				return nil, "ADCode Free", fmt.Errorf("ADCode account requires email/Google verification.")
+			}
+			if msg := strAny(errObj["message"]); msg != "" {
+				return nil, "ADCode Free", fmt.Errorf("%s", msg)
+			}
+		}
+		return nil, "ADCode Free", fmt.Errorf("ADCode auth failed (%d)", status)
 	}
 	if status < 200 || status >= 300 || body == nil {
-		return nil, "ADCode", fmt.Errorf("HTTP %d: %s", status, truncateErr(raw))
+		return nil, "ADCode Free", fmt.Errorf("HTTP %d: %s", status, truncateErr(raw))
 	}
-	data := body
-	if d, ok := body["data"].(map[string]any); ok {
-		data = d
+
+	plan := "ADCode Free"
+	if wallet, ok := body["wallet"].(map[string]any); ok {
+		if promo, ok := wallet["promo"].(map[string]any); ok {
+			if pname := strAny(promo["name"]); pname != "" {
+				plan = fmt.Sprintf("ADCode Free (%s promo)", pname)
+			}
+		}
 	}
-	plan := firstNonEmptyStr(strAny(data["plan"]), strAny(data["tier"]), strAny(body["plan"]), "ADCode")
-	resetAt := firstReset(data, "resetAt", "reset_at", "resetTime", "resetDate")
-	limit, hasLimit := firstNum(data, "limit", "quota", "total", "dailyLimit", "monthlyLimit")
-	used, hasUsed := firstNum(data, "used", "usage", "consumed")
-	rem, hasRem := firstNum(data, "remaining", "balance", "left")
-	if hasLimit && limit > 0 {
-		if !hasUsed && hasRem {
+
+	out := []QuotaWindow{}
+	appendPool := func(id, label string, pool map[string]any) {
+		if pool == nil {
+			return
+		}
+		limit, _ := numVal(pool["limit"])
+		if limit <= 0 {
+			return
+		}
+		used, _ := numVal(pool["used"])
+		rem, hasRem := numVal(pool["remaining"])
+		if !hasRem {
+			rem = math.Max(0, limit-used)
+		}
+		if used == 0 && rem < limit {
 			used = math.Max(0, limit-rem)
 		}
-		return []QuotaWindow{makePercentWindow("usage", "Usage", used, limit, "", resetAt)}, plan, nil
+		resetAt := normalizeResetISO(pool["resetsAt"])
+		out = append(out, makePercentWindow(id, label, used, limit, "", resetAt))
 	}
-	if pct, ok := firstNum(data, "usedPercent", "percent", "usagePercent"); ok {
-		return []QuotaWindow{makePercentWindow("usage", "Usage", pct, 100, "%", resetAt)}, plan, nil
+
+	if credits, ok := body["credits"].(map[string]any); ok {
+		if sess, ok := credits["session"].(map[string]any); ok {
+			appendPool("session-5h", "Session (5h)", sess)
+		}
+		if weekly, ok := credits["weekly"].(map[string]any); ok {
+			appendPool("weekly", "Weekly", weekly)
+		}
 	}
-	return []QuotaWindow{}, plan, nil
+	if tokensMap, ok := body["tokens"].(map[string]any); ok {
+		if freeTok, ok := tokensMap["free"].(map[string]any); ok {
+			appendPool("free-tokens", "Free Tokens", freeTok)
+		}
+	}
+
+	if blocked, ok := body["blocked"].(bool); ok && blocked {
+		return out, plan, fmt.Errorf("Account is currently blocked by ADCode.")
+	}
+	return out, plan, nil
 }
 
 // --- Xiaomi MiMo (xrouter xiaomi-mimo.js) ---

@@ -2,6 +2,9 @@ package router
 
 import (
 	"context"
+	"io"
+	"net/http"
+	"strings"
 	"testing"
 	"time"
 
@@ -91,5 +94,53 @@ func TestQuotaCacheHitMetadataOverlayAndInvalidation(t *testing.T) {
 	}
 	if _, ok := eng.quotaCache.get(conn, fp, now); ok {
 		t.Fatalf("expected deleted connection to be pruned from quota cache")
+	}
+}
+
+type quotaMockRT func(*http.Request) (*http.Response, error)
+
+func (f quotaMockRT) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
+func TestAdcodeAndOpenRouterQuotaParsers(t *testing.T) {
+	// ADCode Tagflow quota schema
+	adClient := &http.Client{Transport: quotaMockRT(func(r *http.Request) (*http.Response, error) {
+		body := `{"credits":{"session":{"limit":100,"used":25,"remaining":75,"resetsAt":"2026-12-28T00:00:00Z"},"weekly":{"limit":500,"used":100,"remaining":400}},"tokens":{"free":{"limit":1000,"used":200,"remaining":800}},"wallet":{"promo":{"name":"Launch"}}}`
+		return &http.Response{
+			StatusCode: 200,
+			Header:     http.Header{"Content-Type": []string{"application/json"}},
+			Body:       io.NopCloser(strings.NewReader(body)),
+		}, nil
+	})}
+	adWindows, adPlan, err := fetchAdcodeQuota(context.Background(), adClient, storage.ProviderConnection{
+		Provider:    "adcode",
+		AccessToken: "eyJfake.jwt.tok",
+	}, "eyJfake.jwt.tok")
+	if err != nil {
+		t.Fatalf("fetchAdcodeQuota: %v", err)
+	}
+	if adPlan != "ADCode Free (Launch promo)" || len(adWindows) != 3 {
+		t.Fatalf("unexpected adcode quota: plan=%q windows=%+v", adPlan, adWindows)
+	}
+
+	// OpenRouter paid key (/api/v1/key + /api/v1/credits + effective_budget + free_model_daily_requests)
+	orClient := &http.Client{Transport: quotaMockRT(func(r *http.Request) (*http.Response, error) {
+		var body string
+		if strings.HasSuffix(r.URL.Path, "/key") {
+			body = `{"data":{"is_free_tier":false,"effective_budget":{"limit_usd":20,"spend_usd":4.5,"resets_at":"2026-12-31T00:00:00Z"},"free_model_daily_requests":{"used":3,"limit":50}}}`
+		} else {
+			body = `{"data":{"total_credits":50,"total_usage":12.25}}`
+		}
+		return &http.Response{
+			StatusCode: 200,
+			Header:     http.Header{"Content-Type": []string{"application/json"}},
+			Body:       io.NopCloser(strings.NewReader(body)),
+		}, nil
+	})}
+	orWindows, orPlan, err := fetchOpenRouterQuota(context.Background(), orClient, "sk-or-test")
+	if err != nil {
+		t.Fatalf("fetchOpenRouterQuota: %v", err)
+	}
+	if orPlan != "OpenRouter" || len(orWindows) != 3 {
+		t.Fatalf("unexpected openrouter quota: plan=%q windows=%+v", orPlan, orWindows)
 	}
 }

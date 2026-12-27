@@ -1,7 +1,8 @@
-﻿package oauth
+package oauth
 
 import (
 	"context"
+	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
@@ -104,13 +105,16 @@ func googlePlatformEnum() int {
 	}
 }
 
-func exchangeAntigravity(ctx context.Context, spec ProviderSpec, code, redirectURI string) (*TokenResult, error) {
+func exchangeAntigravity(ctx context.Context, spec ProviderSpec, code, redirectURI, codeVerifier string) (*TokenResult, error) {
 	form := url.Values{}
 	form.Set("grant_type", "authorization_code")
 	form.Set("client_id", spec.ClientID)
 	form.Set("client_secret", spec.ClientSecret)
 	form.Set("code", code)
 	form.Set("redirect_uri", redirectURI)
+	if strings.TrimSpace(codeVerifier) != "" {
+		form.Set("code_verifier", codeVerifier)
+	}
 	status, data, raw, err := doFormPost(ctx, spec.TokenURL, nil, form, 20*time.Second)
 	if err != nil {
 		return nil, err
@@ -268,7 +272,89 @@ func doDPoPTokenPost(ctx context.Context, tokenURL, clientID, clientSecret strin
 	return resp.StatusCode, parsed, rawText, dpopNonce, serverTimeS, nil
 }
 
-func exchangeGoogleAIPlan(ctx context.Context, spec ProviderSpec, code, redirectURI, codeVerifier string) (*TokenResult, error) {
+var (
+	gaipNonceMu    sync.Mutex
+	gaipNonceStore = map[string]struct {
+		Nonce     string
+		CreatedAt time.Time
+	}{}
+	gaipReconsentMu sync.Mutex
+	gaipReconsent   struct {
+		Required bool
+		Email    string
+	}
+)
+
+func rememberGAIPNonce(state, nonce string) {
+	if state == "" || nonce == "" {
+		return
+	}
+	now := time.Now()
+	gaipNonceMu.Lock()
+	defer gaipNonceMu.Unlock()
+	for k, ent := range gaipNonceStore {
+		if now.Sub(ent.CreatedAt) > 10*time.Minute {
+			delete(gaipNonceStore, k)
+		}
+	}
+	for len(gaipNonceStore) >= 256 {
+		for k := range gaipNonceStore {
+			delete(gaipNonceStore, k)
+			break
+		}
+	}
+	gaipNonceStore[state] = struct {
+		Nonce     string
+		CreatedAt time.Time
+	}{Nonce: nonce, CreatedAt: now}
+}
+
+func takeGAIPNonce(state string) string {
+	if state == "" {
+		return ""
+	}
+	gaipNonceMu.Lock()
+	defer gaipNonceMu.Unlock()
+	ent, ok := gaipNonceStore[state]
+	if ok {
+		delete(gaipNonceStore, state)
+		return ent.Nonce
+	}
+	return ""
+}
+
+func buildGoogleAIPlanAuthURL(spec ProviderSpec, redirectURI, state, codeChallenge string, meta map[string]string) string {
+	buf := make([]byte, 32)
+	_, _ = rand.Read(buf)
+	nonce := base64.RawURLEncoding.EncodeToString(buf)
+	rememberGAIPNonce(state, nonce)
+
+	gaipReconsentMu.Lock()
+	reqConsent := gaipReconsent.Required
+	hintEmail := gaipReconsent.Email
+	gaipReconsentMu.Unlock()
+
+	forceConsent := reqConsent || meta["forceConsent"] == "1" || meta["forceConsent"] == "true" || meta["force_consent"] == "1"
+	q := url.Values{}
+	q.Set("client_id", spec.ClientID)
+	q.Set("redirect_uri", redirectURI)
+	q.Set("response_type", "code")
+	q.Set("scope", spec.Scope)
+	q.Set("access_type", "offline")
+	q.Set("code_challenge", codeChallenge)
+	q.Set("code_challenge_method", "S256")
+	q.Set("state", state)
+	q.Set("nonce", nonce)
+	if forceConsent {
+		q.Set("prompt", "consent")
+		if hintEmail != "" {
+			q.Set("login_hint", hintEmail)
+		}
+	}
+	return spec.AuthorizeURL + "?" + q.Encode()
+}
+
+func exchangeGoogleAIPlan(ctx context.Context, spec ProviderSpec, code, redirectURI, codeVerifier, state string) (*TokenResult, error) {
 	key, err := GenerateDPoPKey()
 	if err != nil {
 		return nil, err
@@ -293,13 +379,35 @@ func exchangeGoogleAIPlan(ctx context.Context, spec ProviderSpec, code, redirect
 		return nil, fmt.Errorf("google sign-in failed (%d): %s", status, errDesc)
 	}
 
-	refreshTok := strVal(data["refresh_token"])
-	if refreshTok == "" {
-		return nil, fmt.Errorf("google didn't return a refresh token. Sign in again and approve access")
-	}
 	idToken := strVal(data["id_token"])
 	if idToken == "" {
 		return nil, fmt.Errorf("google didn't return an id_token. Sign in again")
+	}
+
+	sum := sha256.Sum256([]byte(codeVerifier))
+	expectedNonce := firstNonEmpty(takeGAIPNonce(state), gaipNonceFromChallenge(base64.RawURLEncoding.EncodeToString(sum[:])))
+	claims := DecodeJWTPayload(idToken)
+	if claims == nil {
+		return nil, fmt.Errorf("google returned an invalid identity token")
+	}
+	iss := strVal(claims["iss"])
+	aud := strVal(claims["aud"])
+	sub := strVal(claims["sub"])
+	nonce := strVal(claims["nonce"])
+	exp := int64(intVal(claims["exp"]))
+	email := strVal(claims["email"])
+	if (iss != "https://accounts.google.com" && iss != "accounts.google.com") ||
+		aud != spec.ClientID || sub == "" || nonce != expectedNonce || exp+60 < time.Now().Unix() {
+		return nil, fmt.Errorf("google returned an unexpected identity. Sign in again")
+	}
+
+	refreshTok := strVal(data["refresh_token"])
+	if refreshTok == "" {
+		gaipReconsentMu.Lock()
+		gaipReconsent.Required = true
+		gaipReconsent.Email = email
+		gaipReconsentMu.Unlock()
+		return nil, fmt.Errorf("google didn't return a refresh token. Sign in again and approve access")
 	}
 	scopeStr := strVal(data["scope"])
 	hasQuotaScope := false
@@ -310,24 +418,16 @@ func exchangeGoogleAIPlan(ctx context.Context, spec ProviderSpec, code, redirect
 		}
 	}
 	if !hasQuotaScope {
+		gaipReconsentMu.Lock()
+		gaipReconsent.Required = true
+		gaipReconsent.Email = email
+		gaipReconsentMu.Unlock()
 		return nil, fmt.Errorf("google didn't grant access to your Google AI plan. Sign in again and approve access")
 	}
-
-	sum := sha256.Sum256([]byte(codeVerifier))
-	expectedNonce := gaipNonceFromChallenge(base64.RawURLEncoding.EncodeToString(sum[:]))
-	claims := DecodeJWTPayload(idToken)
-	if claims == nil {
-		return nil, fmt.Errorf("google returned an invalid identity token")
-	}
-	iss := strVal(claims["iss"])
-	aud := strVal(claims["aud"])
-	sub := strVal(claims["sub"])
-	nonce := strVal(claims["nonce"])
-	exp := int64(intVal(claims["exp"]))
-	if (iss != "https://accounts.google.com" && iss != "accounts.google.com") ||
-		aud != spec.ClientID || sub == "" || nonce != expectedNonce || exp+60 < time.Now().Unix() {
-		return nil, fmt.Errorf("google returned an unexpected identity. Sign in again")
-	}
+	gaipReconsentMu.Lock()
+	gaipReconsent.Required = false
+	gaipReconsent.Email = ""
+	gaipReconsentMu.Unlock()
 
 	// Verify immediate DPoP refresh works (mirrors xrouter google-ai-plan.js).
 	refreshed, rErr := RefreshGoogleAIPlanToken(ctx, spec, refreshTok, map[string]any{"dpopJwk": key.ToMap()})
@@ -351,8 +451,8 @@ func exchangeGoogleAIPlan(ctx context.Context, spec ProviderSpec, code, redirect
 		RefreshToken:         firstNonEmpty(refreshed.RefreshToken, refreshTok),
 		ExpiresIn:            refreshed.ExpiresIn,
 		Scope:                scopeStr,
-		Email:                strVal(claims["email"]),
-		DisplayName:          strVal(claims["email"]),
+		Email:                email,
+		DisplayName:          email,
 		ProviderSpecificData: psd,
 	}, nil
 }

@@ -881,6 +881,7 @@ func (s *Server) handleAdcodeAuth(w http.ResponseWriter, r *http.Request) {
 		Email    string `json:"email"`
 		Password string `json:"password"`
 		Token    string `json:"token"`
+		State    string `json:"state"`
 	}
 	if err := decodeJSON(r, &body); err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]any{"error": "Invalid JSON body"})
@@ -892,6 +893,46 @@ func (s *Server) handleAdcodeAuth(w http.ResponseWriter, r *http.Request) {
 	}
 
 	switch action {
+	case "github-start", "start":
+		sess, err := oauth.StartAdcodeGitHubSession(r.Context())
+		if err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]any{"error": err.Error()})
+			return
+		}
+		writeJSON(w, http.StatusOK, sess)
+
+	case "github-poll", "poll":
+		res, err := oauth.PollAdcodeGitHubSession(r.Context(), body.State)
+		if err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]any{"error": err.Error()})
+			return
+		}
+		if res.Success && res.Tokens != nil {
+			conn, err := oauth.SaveOAuthConnection(s.db, "adcode", res.Tokens, "")
+			if err != nil {
+				writeJSON(w, http.StatusInternalServerError, map[string]any{"error": err.Error()})
+				return
+			}
+			writeJSON(w, http.StatusOK, map[string]any{
+				"status":     "done",
+				"success":    true,
+				"connection": connectionToDTO(conn),
+			})
+			return
+		}
+		if res.Pending {
+			writeJSON(w, http.StatusOK, map[string]any{
+				"status":      "pending",
+				"pending":     true,
+				"intervalSec": res.RetryAfter,
+			})
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{
+			"status": "error",
+			"error":  res.Error,
+		})
+
 	case "login":
 		res, err := oauth.AdcodeLogin(r.Context(), body.Email, body.Password)
 		if err != nil {

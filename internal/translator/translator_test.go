@@ -201,3 +201,55 @@ func TestSSEStreamTranslationMaskingEmptyAndCollect(t *testing.T) {
 		t.Fatalf("expected claude SSE replay, got: %s", sseRec.Body.String())
 	}
 }
+
+func TestOllamaThinkAndOptionsPassthrough(t *testing.T) {
+	out, _, err := TranslateRequest(FormatOpenAI, FormatOllama, map[string]any{
+		"model":    "glm-5.4",
+		"stream":   false,
+		"think":    true,
+		"messages": []any{map[string]any{"role": "user", "content": "hi"}},
+		"options":  map[string]any{"num_ctx": 8192, "keep_alive": "5m"},
+	})
+	if err != nil {
+		t.Fatalf("TranslateRequest(openai->ollama): %v", err)
+	}
+	if out["think"] != true {
+		t.Fatalf("expected think=true passthrough, got %v", out["think"])
+	}
+	opts, _ := out["options"].(map[string]any)
+	if asInt64(opts["num_ctx"]) != 8192 || opts["keep_alive"] != "5m" {
+		t.Fatalf("expected native ollama options merged, got %+v", opts)
+	}
+}
+
+func TestSSEToolCallIDContinuityAndErrorFrame(t *testing.T) {
+	// Continuation chunk with id: null and function.name: null must not mint a new ID.
+	sse := strings.Join([]string{
+		`data: {"choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"id":"call_open_1","type":"function","function":{"name":"read_file","arguments":"{\"p\":"}}]}}]}`,
+		``,
+		`data: {"choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"id":null,"type":"function","function":{"name":null,"arguments":"\"a.go\"}"}}]}}]}`,
+		``,
+		`data: [DONE]`,
+		``,
+	}, "\n")
+	rec := httptest.NewRecorder()
+	res, err := TranslateSSEStream(context.Background(), FormatOpenAI, FormatOpenAI, "tagflow-code-flash-1", strings.NewReader(sse), rec, StreamHooks{})
+	if err != nil || !res.HasToolCalls {
+		t.Fatalf("unexpected tool_call stream result: res=%+v err=%v", res, err)
+	}
+	body := rec.Body.String()
+	if strings.Contains(body, `"id":null`) || strings.Count(body, `"id":"call_`) > 1 {
+		t.Fatalf("expected single opening call_id without null/synthetic rotation, got: %s", body)
+	}
+
+	// In-band SSE error frame must be preserved and returned as stream error.
+	errSSE := "data: {\"error\":{\"message\":\"stream-interrupted\",\"code\":\"server_error\"}}\n\ndata: [DONE]\n\n"
+	errRec := httptest.NewRecorder()
+	_, sErr := TranslateSSEStream(context.Background(), FormatOpenAI, FormatOpenAI, "tagflow-code-flash-1", strings.NewReader(errSSE), errRec, StreamHooks{})
+	if sErr == nil || !strings.Contains(sErr.Error(), "stream-interrupted") {
+		t.Fatalf("expected stream error with stream-interrupted, got %v", sErr)
+	}
+	if !strings.Contains(errRec.Body.String(), "stream-interrupted") {
+		t.Fatalf("expected error frame forwarded to client, got %s", errRec.Body.String())
+	}
+}

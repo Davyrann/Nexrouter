@@ -147,19 +147,22 @@ func TestCapabilitiesDetectionAndAutoSwitch(t *testing.T) {
 
 func TestXRouterParityCatalogAndAliases(t *testing.T) {
 	all := ListProviders()
-	if len(all) < 153 {
-		t.Fatalf("expected at least 153 providers in catalog, got %d", len(all))
+	if len(all) < 154 {
+		t.Fatalf("expected at least 154 providers in catalog, got %d", len(all))
 	}
 
 	aliasCases := map[string]string{
-		"gaip":     "google-ai-plan",
-		"adc":      "adcode",
-		"ocg":      "opencode-go",
-		"ocz":      "opencode-zen",
-		"kf":       "kilo-free",
-		"dsw":      "deepseek-web",
-		"cgw":      "chatgpt-web",
-		"desearch": "desearch",
+		"gaip":         "google-ai-plan",
+		"adc":          "adcode",
+		"cgt":          "chatgpt",
+		"chatgpt-plan": "chatgpt",
+		"siwc":         "chatgpt",
+		"ocg":          "opencode-go",
+		"ocz":          "opencode-zen",
+		"kf":           "kilo-free",
+		"dsw":          "deepseek-web",
+		"cgw":          "chatgpt-web",
+		"desearch":     "desearch",
 	}
 	for alias, want := range aliasCases {
 		if got := ResolveProviderID(alias); got != want {
@@ -167,13 +170,13 @@ func TestXRouterParityCatalogAndAliases(t *testing.T) {
 		}
 	}
 
-	for _, id := range []string{"google-ai-plan", "adcode", "desearch", "opencode-go", "opencode-zen"} {
+	for _, id := range []string{"chatgpt", "google-ai-plan", "adcode", "desearch", "opencode-go", "opencode-zen"} {
 		if _, ok := GetProvider(id); !ok {
 			t.Fatalf("expected provider %q in GetProvider", id)
 		}
 	}
 
-	if ag, ok := GetProvider("antigravity"); !ok || ag.BaseURL == "" {
-		t.Fatalf("expected antigravity provider with BaseURL, got ok=%v", ok)
+	if ag, ok := GetProvider("antigravity"); !ok || ag.BaseURL != "https://daily-cloudcode-pa.googleapis.com" {
+		t.Fatalf("expected antigravity provider with daily-cloudcode BaseURL, got ok=%v url=%q", ok, ag.BaseURL)
 	}
 }

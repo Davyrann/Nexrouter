@@ -44,8 +44,11 @@ func envOrDefault(envKey, fallback string) string {
 
 func NormalizeProviderName(name string) string {
 	n := strings.ToLower(strings.TrimSpace(name))
-	if n == "kimi-coding" {
+	switch n {
+	case "kimi-coding":
 		return "kimi"
+	case "cgt", "chatgpt-plan", "siwc":
+		return "chatgpt"
 	}
 	return n
 }
@@ -86,17 +89,28 @@ var providerSpecs = map[string]ProviderSpec{
 		RefreshURL:   "https://auth.openai.com/oauth/token",
 		Scope:        "openid profile email offline_access",
 	},
+	"chatgpt": {
+		ID:           "chatgpt",
+		FlowType:     FlowAuthorizationCodePKCE,
+		FixedPort:    ChatGPTFixedPort,
+		CallbackPath: "/auth/callback",
+		ClientID:     ChatGPTClientID,
+		AuthorizeURL: ChatGPTAuthorizeURL,
+		TokenURL:     ChatGPTTokenURL,
+		RefreshURL:   ChatGPTTokenURL,
+		Scope:        ChatGPTScopes,
+	},
 	"antigravity": {
 		ID:           "antigravity",
-		FlowType:     FlowAuthorizationCode,
+		FlowType:     FlowAuthorizationCodePKCE,
 		CallbackPath: "/callback",
 		ClientID:     envOrDefault("ANTIGRAVITY_OAUTH_CLIENT_ID", ""),
 		ClientSecret: envOrDefault("ANTIGRAVITY_OAUTH_CLIENT_SECRET", ""),
 		AuthorizeURL: "https://accounts.google.com/o/oauth2/v2/auth",
 		TokenURL:     "https://oauth2.googleapis.com/token",
 		RefreshURL:   "https://oauth2.googleapis.com/token",
-		UserInfoURL:  "https://www.googleapis.com/oauth2/v1/userinfo",
-		Scope:        "https://www.googleapis.com/auth/cloud-platform https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/cclog https://www.googleapis.com/auth/experimentsandconfigs",
+		UserInfoURL:  "https://www.googleapis.com/oauth2/v2/userinfo",
+		Scope:        "https://www.googleapis.com/auth/cloud-platform https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/aicode https://www.googleapis.com/auth/cclog https://www.googleapis.com/auth/experimentsandconfigs",
 	},
 	"gemini-cli": {
 		ID:           "gemini-cli",
@@ -412,6 +426,8 @@ func GenerateAuthData(ctx context.Context, providerName, redirectURI string, met
 		q.Set("originator", "codex_cli_rs")
 		q.Set("state", state)
 		out.AuthURL = spec.AuthorizeURL + "?" + q.Encode()
+	case "chatgpt":
+		out.AuthURL = buildChatGPTAuthURL(spec, redirectURI, state, codeChallenge, meta)
 	case "antigravity", "gemini-cli":
 		q := url.Values{}
 		q.Set("client_id", spec.ClientID)
@@ -421,20 +437,13 @@ func GenerateAuthData(ctx context.Context, providerName, redirectURI string, met
 		q.Set("state", state)
 		q.Set("access_type", "offline")
 		q.Set("prompt", "consent")
+		if spec.ID == "antigravity" && codeChallenge != "" {
+			q.Set("code_challenge", codeChallenge)
+			q.Set("code_challenge_method", "S256")
+		}
 		out.AuthURL = spec.AuthorizeURL + "?" + q.Encode()
 	case "google-ai-plan":
-		q := url.Values{}
-		q.Set("client_id", spec.ClientID)
-		q.Set("redirect_uri", redirectURI)
-		q.Set("response_type", "code")
-		q.Set("scope", spec.Scope)
-		q.Set("access_type", "offline")
-		q.Set("prompt", "consent")
-		q.Set("code_challenge", codeChallenge)
-		q.Set("code_challenge_method", "S256")
-		q.Set("state", state)
-		q.Set("nonce", gaipNonceFromChallenge(codeChallenge))
-		out.AuthURL = spec.AuthorizeURL + "?" + q.Encode()
+		out.AuthURL = buildGoogleAIPlanAuthURL(spec, redirectURI, state, codeChallenge, meta)
 	case "cline", "clinepass":
 		q := url.Values{}
 		q.Set("client_type", "extension")
@@ -544,12 +553,14 @@ func ExchangeTokens(ctx context.Context, providerName, code, redirectURI, codeVe
 		return exchangeClaude(ctx, spec, code, redirectURI, codeVerifier, state)
 	case "codex":
 		return exchangeCodex(ctx, spec, code, redirectURI, codeVerifier)
+	case "chatgpt":
+		return exchangeChatGPT(ctx, spec, code, redirectURI, codeVerifier, state, meta)
 	case "antigravity":
-		return exchangeAntigravity(ctx, spec, code, redirectURI)
+		return exchangeAntigravity(ctx, spec, code, redirectURI, codeVerifier)
 	case "gemini-cli":
 		return exchangeGeminiCLI(ctx, spec, code, redirectURI)
 	case "google-ai-plan":
-		return exchangeGoogleAIPlan(ctx, spec, code, redirectURI, codeVerifier)
+		return exchangeGoogleAIPlan(ctx, spec, code, redirectURI, codeVerifier, state)
 	case "cline", "clinepass":
 		return exchangeCline(ctx, spec, code, redirectURI)
 	case "gitlab":
@@ -971,6 +982,8 @@ func refreshConnectionTokenUncached(ctx context.Context, spec ProviderSpec, conn
 		return refreshStandardForm(ctx, strings.TrimRight(baseURL, "/")+"/oauth/token", clientID, "", conn.RefreshToken, nil)
 	case "aws-quick":
 		return refreshAWSQuickToken(ctx, conn.RefreshToken, conn.ProviderSpecificData)
+	case "chatgpt":
+		return refreshChatGPTToken(ctx, conn.AccessToken, conn.RefreshToken, conn.ExpiresAt, conn.ProviderSpecificData)
 	case "antigravity", "gemini-cli", "github", "grok-cli", "xai":
 		if spec.RefreshURL == "" {
 			return nil, fmt.Errorf("no refresh url for %s", spec.ID)

@@ -909,6 +909,11 @@ func (e *Engine) executeCommandCode(
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "text/event-stream")
+	req.Header.Set("User-Agent", "cli")
+	req.Header.Set("x-command-code-version", "1.96.1")
+	req.Header.Set("x-cli-environment", "production")
+	req.Header.Set("x-cli-surface", "cli")
+	req.Header.Set("x-taste-learning", "false")
 	req.Header.Set("x-session-id", uuid.NewString())
 	if token != "" {
 		req.Header.Set("Authorization", "Bearer "+token)

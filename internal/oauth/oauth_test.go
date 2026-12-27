@@ -368,3 +368,17 @@ func mustB64(t *testing.T, s string) []byte {
 	}
 	return b
 }
+
+func TestChatGPTAndAntigravityOAuthSpec(t *testing.T) {
+	if got := NormalizeProviderName("cgt"); got != "chatgpt" {
+		t.Fatalf("expected cgt -> chatgpt, got %q", got)
+	}
+	spec, ok := GetProviderSpec("chatgpt")
+	if !ok || spec.FixedPort != 1456 || spec.CallbackPath != "/auth/callback" {
+		t.Fatalf("unexpected chatgpt spec: ok=%v %+v", ok, spec)
+	}
+	ag, ok := GetProviderSpec("antigravity")
+	if !ok || !strings.Contains(ag.Scope, "https://www.googleapis.com/auth/aicode") {
+		t.Fatalf("expected antigravity aicode scope, got ok=%v scope=%q", ok, ag.Scope)
+	}
+}

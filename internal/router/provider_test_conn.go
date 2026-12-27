@@ -234,12 +234,9 @@ func (e *Engine) runSpecializedTest(
 			return ProviderTestResult{OK: false, Valid: false, Status: 401, LatencyMs: time.Since(start).Milliseconds(), Message: tErr.Error(), Error: tErr.Error(), TestedAt: nowStr}, true
 		}
 		return e.executeProbe(ctx, client, conn, translator.FormatOpenAI, probeSpec{
-			Method: http.MethodGet,
-			URL:    recipe.UsageURL,
-			Headers: map[string]string{
-				"Authorization": "Bearer " + idTok,
-				"User-Agent":    recipe.UA,
-			},
+			Method:  http.MethodGet,
+			URL:     recipe.UsageURL,
+			Headers: buildAdcodeUsageHeaders(idTok, recipe.UA),
 		}, nowStr, start), true
 
 	case "chatgpt-web":
@@ -440,6 +437,18 @@ func (e *Engine) runSpecializedTest(
 		}
 
 	case "freepi":
+		if isFreePiAPIKeyConnection(conn) {
+			return e.executeProbe(ctx, client, conn, translator.FormatOpenAI, probeSpec{
+				Method: http.MethodPost,
+				URL:    freePiInferenceChatURL,
+				Headers: map[string]string{
+					"Authorization": "Bearer " + secret,
+					"Content-Type":  "application/json",
+				},
+				Body:           fmt.Sprintf(`{"model":%q,"messages":[{"role":"user","content":"ping"}],"max_tokens":1,"stream":false}`, freePiInferenceModel),
+				AcceptStatuses: []int{200, 429},
+			}, nowStr, start), true
+		}
 		return e.executeProbe(ctx, client, conn, translator.FormatOpenAI, probeSpec{
 			Method: http.MethodPost,
 			URL:    "https://api.freepi.ai/v1/chat/completions",
@@ -540,6 +549,16 @@ func (e *Engine) runSpecializedTest(
 		}, nowStr, start), true
 
 	case "kimi":
+		if strings.EqualFold(conn.AuthType, "apikey") && isKimiPlatformAPIKey(conn.APIKey) {
+			return e.executeProbe(ctx, client, conn, translator.FormatOpenAI, probeSpec{
+				Method: http.MethodGet,
+				URL:    "https://api.moonshot.ai/v1/models",
+				Headers: map[string]string{
+					"Authorization": "Bearer " + strings.TrimSpace(conn.APIKey),
+				},
+				AcceptStatuses: []int{200, 400, 429},
+			}, nowStr, start), true
+		}
 		return e.executeProbe(ctx, client, conn, translator.FormatClaude, probeSpec{
 			Method: http.MethodPost,
 			URL:    "https://api.kimi.com/coding/v1/messages",

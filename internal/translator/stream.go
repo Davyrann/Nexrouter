@@ -41,6 +41,7 @@ type streamDelta struct {
 	ToolCalls    []map[string]any
 	FinishReason string
 	Usage        *Usage
+	Error        any
 	Done         bool
 }
 
@@ -91,8 +92,31 @@ func TranslateSSEStream(
 	claudeStarted := false
 	responsesStarted := false
 	firstTokenRecorded := false
+	streamToolCallIDs := map[int]string{}
+	var upstreamErrMsg string
 
 	emitDelta := func(d streamDelta) error {
+		if d.Error != nil {
+			if upstreamErrMsg == "" {
+				switch ev := d.Error.(type) {
+				case string:
+					upstreamErrMsg = ev
+				case map[string]any:
+					upstreamErrMsg = asString(ev["message"])
+					if upstreamErrMsg == "" {
+						upstreamErrMsg = asString(ev["code"])
+					}
+				}
+				if upstreamErrMsg == "" {
+					b, _ := json.Marshal(d.Error)
+					upstreamErrMsg = string(b)
+				}
+			}
+			b, _ := json.Marshal(map[string]any{"error": d.Error})
+			if err := writeFrame("data: " + string(b) + "\n\n"); err != nil {
+				return err
+			}
+		}
 		if hooks.MaskText != nil {
 			if d.Text != "" {
 				d.Text = hooks.MaskText(d.Text)
@@ -109,6 +133,34 @@ func TranslateSSEStream(
 		}
 		if len(d.ToolCalls) > 0 {
 			res.HasToolCalls = true
+			for idx, tc := range d.ToolCalls {
+				tcIdx := idx
+				if v, ok := tc["index"]; ok {
+					tcIdx = int(asInt64(v))
+				}
+				idStr, hasIDStr := tc["id"].(string)
+				fn, _ := tc["function"].(map[string]any)
+				fnName, hasFnName := "", false
+				if fn != nil {
+					fnName, hasFnName = fn["name"].(string)
+				}
+				if hasIDStr && idStr != "" {
+					streamToolCallIDs[tcIdx] = idStr
+				} else if (hasFnName && fnName != "") || (streamToolCallIDs[tcIdx] == "" && asString(tc["type"]) == "function") {
+					synthID := fmt.Sprintf("call_%x_%d", time.Now().UnixMilli(), tcIdx)
+					tc["id"] = synthID
+					streamToolCallIDs[tcIdx] = synthID
+				} else if streamToolCallIDs[tcIdx] != "" {
+					if idVal, exists := tc["id"]; exists && idVal == nil {
+						delete(tc, "id")
+					}
+					if fn != nil {
+						if nVal, exists := fn["name"]; exists && nVal == nil {
+							delete(fn, "name")
+						}
+					}
+				}
+			}
 		}
 		if d.Usage != nil {
 			if d.Usage.PromptTokens > 0 {
@@ -321,6 +373,10 @@ func TranslateSSEStream(
 	res.Thinking = thinkingBuf.String()
 	res.TotalMs = time.Since(start).Milliseconds()
 
+	if upstreamErrMsg != "" {
+		return res, fmt.Errorf("stream error: %s", upstreamErrMsg)
+	}
+
 	// Empty stream guard: emit a format-specific in-band error frame so clients never hang or accept empty silent output.
 	if res.Content == "" && res.Thinking == "" && !res.HasToolCalls && res.Usage.CompletionTokens == 0 {
 		_ = writeFrame(buildEmptyStreamErrorFrame(clientFormat))
@@ -375,7 +431,13 @@ func TranslateSSEStream(
 		_ = writeFrame("data: [DONE]\n\n")
 	}
 
-	return res, scanner.Err()
+	if scanner.Err() != nil {
+		return res, scanner.Err()
+	}
+	if upstreamErrMsg != "" {
+		return res, fmt.Errorf("stream error: %s", upstreamErrMsg)
+	}
+	return res, nil
 }
 
 // CollectSSEToJSON consumes an upstream SSE (or Ollama NDJSON) stream and builds
@@ -642,6 +704,9 @@ func parseUpstreamStreamChunk(format, dataStr string) (streamDelta, bool) {
 		return d, true
 
 	default: // FormatOpenAI
+		if errObj, hasErr := obj["error"]; hasErr && errObj != nil {
+			d.Error = errObj
+		}
 		if choices, ok := obj["choices"].([]any); ok && len(choices) > 0 {
 			if c0, ok := choices[0].(map[string]any); ok {
 				if fr := asString(c0["finish_reason"]); fr != "" {
